@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Квест «Українська хата» — Квадратні рівняння (8 клас)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+    :root {
+      --blue: #0f4c96;
+      --blue-dark: #093264;
+      --orange: #f58220;
+      --orange-hover: #df6f12;
+      --dark: #0f172a;
+      --ok: #16a34a;
+      --err: #dc2626;
+      --gold: #FFD54F;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--dark);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .emblem-badge {
+      height: 36px;
+      width: auto;
+      max-width: 96px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 2px 6px;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+
+    .pill, .btn {
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .meta-pill {
+      max-width: 240px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn.orange { background: var(--orange); border-color: transparent; }
+    .btn.orange:hover { background: var(--orange-hover); }
+    .btn.blue { background: var(--blue); border-color: transparent; }
+    .btn.ok { background: var(--ok); border-color: transparent; }
+    .btn.danger { background: #991b1b; border-color: rgba(255,255,255,0.2); }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 84px;
+      height: 8px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--orange), var(--gold));
+      transition: width 0.25s ease;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+    .stage.dragging { cursor: grabbing; }
+
+    .track {
+      position: relative;
+      height: 100%;
+      display: flex;
+      will-change: transform;
+    }
+
+    .pano-copy {
+  position: relative;
+  height: 100%;
+  flex: 0 0 auto;
+  width: max-content;
+}
+
+    .pano-copy img {
+      display: block;
+      height: 100%;
+      width: auto;
+      max-width: none;
+      pointer-events: none;
+    }
+
+    .obj-zone {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 6.5%;
+      height: 7%;
+      min-width: 28px;
+      min-height: 24px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .obj-tooltip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 0.8cqh);
+      transform: translateX(-50%) translateY(4px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
+      padding: 0.45cqh 1.2cqh;
+      font-size: clamp(9px, 1.85cqh, 12px);
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .obj-zone:hover .obj-tooltip,
+    .obj-zone.touched .obj-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: clamp(28px, 6.2cqh, 46px);
+      height: clamp(28px, 6.2cqh, 46px);
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: transparent;
+      font-weight: 800;
+      font-size: clamp(11px, 2.1cqh, 14px);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hotspot:hover,
+    .hotspot:focus-visible {
+      transform: translate(-50%, calc(-50% - 1.3cqh));
+      background: rgba(245, 130, 32, 0.55);
+      color: #fff;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+    }
+
+    .hotspot.solved:hover { background: rgba(22, 163, 74, 0.65); }
+    .hotspot.failed:hover { background: rgba(220, 38, 38, 0.65); }
+
+    .lock-hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 7.5%;
+      height: 19%;
+      min-width: 72px;
+      min-height: 76px;
+      padding: 1.5cqh;
+      border-radius: 16px;
+      border: 3px solid transparent;
+      background: rgba(255, 152, 0, 0);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8cqh;
+      z-index: 16;
+      transition: transform 0.2s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .lock-hotspot.locked {
+      background: rgba(0, 0, 0, 0.34);
+      border: 2px dashed rgba(255, 213, 79, 0.72);
+    }
+
+    .lock-hotspot.ready {
+      border: 3px solid var(--gold);
+      background: rgba(255, 213, 79, 0.22);
+      animation: glowLock 1.8s infinite ease-in-out;
+    }
+
+    .lock-hotspot.unlocked {
+      background: rgba(46, 125, 50, 0.24);
+      border: 2px solid rgba(165, 214, 167, 0.85);
+    }
+
+    @keyframes glowLock {
+      0%, 100% { box-shadow: 0 0 18px rgba(255, 213, 79, 0.65); }
+      50% { box-shadow: 0 0 38px rgba(255, 152, 0, 1); }
+    }
+
+    .lock-icon {
+      font-size: clamp(1.2rem, 4.2cqh, 2.5rem);
+      line-height: 1;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+      animation: pulseLock 2.4s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    @keyframes pulseLock {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .door-badge {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.22s ease;
+      background: rgba(7, 41, 99, 0.94);
+      border: 2px solid var(--gold);
+      color: var(--gold);
+      padding: 0.5cqh 1.2cqh;
+      border-radius: 10px;
+      font-size: clamp(9px, 1.8cqh, 13px);
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .lock-hotspot:hover,
+    .lock-hotspot:focus-visible {
+      border-color: var(--gold);
+      background: rgba(255, 152, 0, 0.24);
+      box-shadow: 0 0 26px rgba(255, 213, 79, 0.9), inset 0 0 18px rgba(255, 152, 0, 0.35);
+    }
+
+    .lock-hotspot:hover .door-badge,
+    .lock-hotspot:focus-visible .door-badge {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .door-unlocked-tag {
+      position: absolute;
+      top: 6%;
+      right: 6%;
+      background: #2E7D32;
+      color: #fff;
+      font-size: clamp(8px, 1.5cqh, 11px);
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #a5d6a7;
+      pointer-events: none;
+    }
+
+    .letters-dock {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      max-width: calc(100vw - 16px);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 6px 10px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .letters-title { font-size: 11px; opacity: 0.9; font-weight: 600; }
+    .letters-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+
+    .letter-slot {
+      width: 21px;
+      height: 25px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.08);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--gold);
+    }
+    .letter-slot.filled {
+      background: var(--blue);
+      border-color: #93c5fd;
+      color: #fff;
+    }
+
+    .nav-arrows {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 104px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 45;
+      background: var(--blue);
+      color: #fff;
+      border: 2px solid var(--orange);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(2, 6, 23, 0.8);
+      display: none;
+      place-items: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: grid; }
+    #tplModal.open { z-index: 85; }
+
+    .modal {
+      width: min(680px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: #fff;
+      color: #0f172a;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+
+    .modal.xmas-lock {
+      background: linear-gradient(180deg, #0b2d52 0%, #134e4a 100%);
+      color: #fff;
+      border: 3px solid var(--gold);
+    }
+    .modal.xmas-lock h2 { color: var(--gold); }
+    .modal h2 { margin: 0 0 8px; color: var(--blue); font-size: 20px; }
+
+    .reg-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .level-tag {
+      display: inline-block;
+      background: #e0ecff;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .field-row { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .field-row label { font-size: 13px; font-weight: 700; color: #1e293b; }
+    .field-row input, .field-row select, .field-row textarea, .task-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: auto; margin: 0; }
+
+    .field-hint {
+      font-size: 12px;
+      color: #475569;
+      font-weight: 600;
+    }
+    .field-hint.warn { color: #b45309; }
+    .field-hint.ok { color: var(--ok); }
+
+    .phrase-boxes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .phrase-box {
+      width: 28px;
+      height: 34px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+      border: 2px solid var(--gold);
+      border-radius: 7px;
+      background: rgba(255,255,255,0.95);
+      color: #0f172a;
+    }
+
+    .lock-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    .status-msg { margin-top: 8px; font-size: 13px; font-weight: 700; min-height: 18px; }
+    .status-msg.ok { color: var(--ok); }
+    .status-msg.err { color: #f87171; }
+    .modal:not(.xmas-lock) .status-msg.err { color: var(--err); }
+
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    .builder-box {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .builder-box-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--blue-dark);
+      margin-bottom: 8px;
+    }
+    .inline-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .formula-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0 8px;
+    }
+    .preview-box {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+      min-height: 42px;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .tpl-cell-active {
+      border-color: var(--orange) !important;
+      box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.2);
+    }
+
+    .teacher-only { display: none !important; }
+    body.teacher-mode .teacher-only { display: inline-flex !important; }
+
+    @media (max-width: 640px) {
+      .meta-pill { display: none; }
+      .progress-bar { width: 58px; }
+      .letter-slot { width: 17px; height: 22px; font-size: 11px; }
+      .phrase-box { width: 24px; height: 30px; font-size: 14px; }
+      .nav-arrows { bottom: 98px; }
+      .lock-hotspot { min-width: 56px; min-height: 62px; }
+    }
+    .pass-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .pass-wrap input {
+      flex: 1;
+    }
+    .pass-toggle-btn {
+      padding: 9px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+.btn.fullscreen-btn {
+  background: rgba(15, 23, 42, 0.42);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(6px);
+}
+.btn.fullscreen-btn:hover {
+  background: rgba(15, 23, 42, 0.68);
+  color: #fff;
+}
+
+.fs-exit-btn {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 95;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(15, 23, 42, 0.38);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  display: none;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+.fs-exit-btn:hover {
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  transform: scale(1.05);
+}
+
+:fullscreen .fs-exit-btn,
+:-webkit-full-screen .fs-exit-btn {
+  display: grid;
+}
+  </style>
+</head>
+<body>
+
+  <audio id="bgMusic" src="1.mp3" loop preload="auto"></audio>
+
+  <div class="topbar">
+    <div class="hud-group">
+      <img src="111.jpg" alt="Етикетка" class="emblem-badge" data-emblem>
+      <div class="pill meta-pill" id="hudMeta">Квест «Українська хата» • Квадратні рівняння (8 клас)</div>
+      <div class="pill" id="hudTasks">Завдання: 0 / 24</div>
+      <div class="progress-wrap">
+        <span id="hudPercent">0%</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="pill" id="hudScore">Бали: 0</div>
+      <div class="pill" id="hudTimer">Час: 00:00</div>
+    </div>
+    <div class="hud-group">
+      <button class="btn fullscreen-btn" id="fullscreenBtn" type="button">⛶ На весь екран</button>
+      <button class="btn blue" id="soundBtn" type="button">Звук: ВИМК</button>
+      <button class="btn blue teacher-only" id="openBuilderBtn" type="button">Конструктор</button>
+      <button class="btn danger" id="finishEarlyBtn" type="button">Завершити</button>
+    </div>
+  </div>
+  <button class="fs-exit-btn" id="exitFullscreenBtn" type="button" title="Вийти з повноекранного режиму" aria-label="Вийти з повноекранного режиму">✕</button>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="stage" id="stage">
+    <div class="track" id="track"></div>
+  </div>
+
+  <div class="nav-arrows">
+    <button class="btn" id="leftBtn" type="button">←</button>
+    <button class="btn" id="rightBtn" type="button">→</button>
+  </div>
+
+  <div class="letters-dock">
+    <div class="letters-title" id="lettersTitle">Ключова фраза (літери стають на своє місце):</div>
+    <div class="letters-slots" id="lettersSlots"></div>
+  </div>
+
+  <!-- 1. Вхід -->
+  <div class="modal-backdrop open" id="regModal">
+    <div class="modal">
+      <div class="reg-header">
+        <img src="111.jpg" alt="Етикетка" class="emblem-badge" data-emblem>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <h2 id="regQuestTitle" style="margin:0;">Квест «Українська хата»</h2>
+          <div id="regQuestTopic" style="font-size:13px;color:#475569;font-weight:600;">Квадратні рівняння (8 клас)</div>
+        </div>
+      </div>
+      <div class="field-row" id="roleRow">
+        <label for="roleSelect">Роль</label>
+        <select id="roleSelect">
+          <option value="student">Учень</option>
+          <option value="teacher">Учитель (конструктор)</option>
+        </select>
+      </div>
+      <div id="studentFields">
+        <div class="field-row">
+          <label for="regName">Прізвище та ім'я</label>
+          <input id="regName" type="text" autocomplete="off">
+        </div>
+        <div class="field-row">
+          <label for="regClass">Клас</label>
+          <input id="regClass" type="text" autocomplete="off">
+        </div>
+      </div>
+      <div id="teacherFields" style="display:none;">
+        <div class="field-row">
+          <label for="teacherPass">Пароль учителя</label>
+          <div class="pass-wrap">
+            <input id="teacherPass" type="password" autocomplete="off">
+            <button class="btn pass-toggle-btn" id="togglePassBtn" type="button">Показати</button>
+          </div>
+        </div>
+      </div>
+      <div class="status-msg err" id="regErr"></div>
+      <div class="modal-actions">
+        <button class="btn orange" id="startBtn" type="button">Увійти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Завдання -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <div class="level-tag" id="taskLevel">Рівень</div>
+      <h2 id="taskTitle">Завдання</h2>
+      <div class="lock-banner" id="taskLockBanner">
+        Завдання заблоковано, оскільки ви переходили на іншу вкладку або вікно.
+      </div>
+      <div id="taskQuestion" style="font-size:16px;line-height:1.5;margin:0 0 12px;"></div>
+      <div id="taskAttemptsInfo" style="font-size:13px;color:#475569;margin-bottom:8px;font-weight:700;"></div>
+      <input id="taskAnswer" class="task-input" type="text" autocomplete="off">
+      <div class="status-msg" id="taskStatus"></div>
+      <div class="modal-actions">
+        <button class="btn orange" id="submitTaskBtn" type="button">Перевірити</button>
+        <button class="btn" id="closeTaskBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Замок виходу -->
+  <div class="modal-backdrop" id="lockModal">
+    <div class="modal xmas-lock">
+      <h2>Святковий замок виходу</h2>
+      <p id="lockPrompt" style="margin:0 0 12px;font-size:13px;">Введіть кодову фразу без пропусків:</p>
+      <div id="lockBoxesContainer"></div>
+      <div class="status-msg" id="lockStatus"></div>
+      <div class="modal-actions">
+        <button class="btn orange" id="checkLockBtn" type="button">Відчинити двері</button>
+        <button class="btn" id="closeLockBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Спрощений конструктор учителя -->
+  <div class="modal-backdrop" id="builderModal">
+    <div class="modal">
+      <h2>Конструктор учителя</h2>
+
+      <div class="builder-box">
+        <div class="builder-box-title">Редагування завдання</div>
+        <div class="field-row">
+          <label for="builderTaskSelect">Номер завдання</label>
+          <select id="builderTaskSelect"></select>
+        </div>
+        <div class="field-row">
+          <label for="builderQ">Текст завдання</label>
+          <textarea id="builderQ" rows="3"></textarea>
+          <div class="formula-toolbar">
+            <button class="btn" type="button" id="tplPowerBtn">⬜ⁿ Степінь</button>
+            <button class="btn" type="button" id="tplFracBtn">⬜/⬜ Дріб</button>
+            <button class="btn" type="button" id="tplSqrtBtn">√⬜ Корінь</button>
+            <button class="btn" type="button" id="tplSubBtn">⬜ₙ Індекс</button>
+            <button class="btn" type="button" id="tplMulBtn">· Множення</button>
+          </div>
+          <div class="field-hint" style="margin-bottom:4px;">Як побачить учень:</div>
+          <div id="builderPreview" class="preview-box"></div>
+        </div>
+        <div class="field-row" style="margin-bottom:0;">
+          <label for="builderAns">Правильні відповіді (через кому)</label>
+          <input id="builderAns" type="text">
+        </div>
+      </div>
+
+      <div class="builder-box">
+        <div class="builder-box-title">Посилання та таблиця результатів</div>
+        <div class="inline-actions">
+          <button class="btn orange" id="createStudentLinkBtn" type="button">Створити посилання для учнів</button>
+          <button class="btn ok" id="addSheetBtn" type="button">Додати таблицю</button>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="justify-content:flex-start;">
+        <button class="btn blue" id="saveTaskEditBtn" type="button">Зберегти завдання</button>
+        <button class="btn" id="cancelBuilderBtn" type="button">Скасувати</button>
+      </div>
+      <div class="status-msg ok" id="builderStatus"></div>
+      <div class="modal-actions">
+        <button class="btn orange" id="closeBuilderBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.1 Конструктор формул у комірках -->
+  <div class="modal-backdrop" id="tplModal">
+    <div class="modal" style="max-width:500px;">
+      <h2 id="tplTitle">Заповніть комірки</h2>
+      <div id="tplFields" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0;"></div>
+      <div class="field-hint" style="margin-bottom:4px;">Вкласти у вибрану комірку:</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;">
+        <button class="btn" type="button" id="subPowBtn">⬜ⁿ Степінь</button>
+        <button class="btn" type="button" id="subSqrtBtn">√⬜ Корінь</button>
+        <button class="btn" type="button" id="subSubBtn">⬜ₙ Індекс</button>
+      </div>
+      <div class="field-hint">Попередній перегляд формули:</div>
+      <div id="tplLivePreview" class="preview-box" style="background:#f1f5f9;font-size:18px;margin-top:4px;"></div>
+      <div class="modal-actions">
+        <button class="btn ok" type="button" id="tplInsertBtn">Вставити в завдання</button>
+        <button class="btn" type="button" id="tplCancelBtn">Скасувати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4а. Посилання для учнів -->
+  <div class="modal-backdrop" id="studentLinkModal">
+    <div class="modal">
+      <h2>Посилання для учнів</h2>
+      <div class="field-row">
+        <label for="studentLinkOutput">Згенероване посилання (відкриває одразу режим учня)</label>
+        <input id="studentLinkOutput" type="text" readonly>
+      </div>
+      <label class="checkbox-row">
+        <input id="includeConfigCheckbox" type="checkbox" checked>
+        <span>Включити поточні завдання та налаштування таблиці в посилання</span>
+      </label>
+      <div class="field-hint" id="studentLinkHint"></div>
+      <div class="status-msg ok" id="studentLinkStatus"></div>
+      <div class="modal-actions">
+        <button class="btn ok" id="copyStudentLinkBtn" type="button">Копіювати</button>
+        <button class="btn" id="closeStudentLinkBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4б. Налаштування Google Таблиці -->
+  <div class="modal-backdrop" id="sheetModal">
+    <div class="modal">
+      <h2>Підключення Google Таблиці</h2>
+      <div class="field-row">
+        <label for="sheetViewInput">Адреса Google Таблиці (для перегляду вчителем)</label>
+        <input id="sheetViewInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/...">
+      </div>
+      <div class="field-row">
+        <label for="appsScriptInput">URL Web App Google Apps Script (для автозапису результатів)</label>
+        <input id="appsScriptInput" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+        <div class="field-hint">
+          Колонки: Дата, Прізвище та ім'я, Клас, Час, Бали, Оцінка.
+        </div>
+      </div>
+      <div class="status-msg ok" id="sheetStatus"></div>
+      <div class="modal-actions">
+        <a class="btn blue" id="openSheetLinkBtn" href="#" target="_blank" rel="noopener" style="display:none;">Відкрити таблицю</a>
+        <button class="btn ok" id="saveSheetBtn" type="button">Зберегти таблицю</button>
+        <button class="btn" id="closeSheetBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Підсумок -->
+  <div class="modal-backdrop" id="resultModal">
+    <div class="modal">
+      <h2>Результат квесту</h2>
+      <div id="resultBody" style="font-size:15px;line-height:1.7;"></div>
+      <div class="status-msg" id="resultSheetStatus"></div>
+      <div class="modal-actions">
+        <button class="btn blue" id="restartBtn" type="button">Пройти ще раз</button>
+        <button class="btn danger" id="exitQuestBtn" type="button">Завершити</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "quest_khata_8_saved_v1";
+    const SHEET_CFG_KEY = "quest_khata_8_sheet_cfg_v1";
+    const TEACHER_PASS = "admin2026";
+    const DEFAULT_CODE_PHRASE = "ДИСКРИМІНАНТ КЛЮЧ РІВНЯННЯ";
+    const PANORAMA_SRC = "3.png";
+    const EMBLEM_SRC = "111.jpg";
+
+    let sheetConfig = { sheetUrl: "", scriptUrl: "" };
+    function loadSheetConfig() {
+      try {
+        const raw = localStorage.getItem(SHEET_CFG_KEY);
+        if (raw) sheetConfig = { ...sheetConfig, ...JSON.parse(raw) };
+      } catch (_) {}
+    }
+    function saveSheetConfig() {
+      try { localStorage.setItem(SHEET_CFG_KEY, JSON.stringify(sheetConfig)); } catch (_) {}
+    }
+    loadSheetConfig();
+
+    // Надійне підтягування етикетки 111.jpg у Telegram WebView та інших браузерах
+    function initEmblems() {
+      const baseUrl = (() => {
+        try { return new URL(EMBLEM_SRC, window.location.href).href; }
+        catch (_) { return EMBLEM_SRC; }
+      })();
+      document.querySelectorAll("img[data-emblem]").forEach((img) => {
+        let retried = false;
+        img.decoding = "async";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", () => {
+          if (!retried) {
+            retried = true;
+            const sep = baseUrl.includes("?") ? "&" : "?";
+            img.src = `${baseUrl}${sep}tg_cb=${Date.now()}`;
+          } else {
+            img.style.display = "none";
+          }
+        });
+        if (!img.getAttribute("src") || img.getAttribute("src") !== baseUrl) {
+          img.src = baseUrl;
+        }
+      });
+    }
+
+    function cloneData(obj) {
+      if (typeof structuredClone === "function") return structuredClone(obj);
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function normalizePhrase(raw) {
+      return String(raw || "")
+        .toUpperCase()
+        .replace(/[^А-Яа-яІіЇїЄєҐґA-Za-z0-9\s]/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .join(" ");
+    }
+
+    function phraseToLetters(phrase) {
+      return normalizePhrase(phrase).replace(/\s+/g, "").split("");
+    }
+
+    const DEFAULT_META = {
+      title: "Квест «Українська хата»",
+      topic: "Квадратні рівняння (8 клас)",
+      codePhrase: DEFAULT_CODE_PHRASE
+    };
+    let questMeta = { ...DEFAULT_META };
+
+    const MOTIVATIONS = [
+      "Не зупиняйся! Кожен розв'язаний корінь наближає до виходу.",
+      "Навіть дискримінант підказує: у тебе все вийде!",
+      "Уважність — головний ключ до складної хати.",
+      "Маленький крок у 8 класі — великий стрибок у впевненості.",
+      "Шукай підказки серед предметів — вони чекають на тебе.",
+      "Помилка — лише перевірка гіпотези. Спробуй ще!",
+      "Ти вже ближче до кодової фрази, ніж здається.",
+      "Спокій, логіка, формула Вієта — і двері відчиняться!"
+    ];
+
+    const OBJECT_LABELS = [
+      { x: 19, y: 71.4, text: "рядно" },
+      { x: 49.6, y: 86, text: "рядно" },
+      { x: 17.5, y: 93, text: "доріжка" },
+      { x: 73.1, y: 88.3, text: "доріжка" },
+      { x: 50.1, y: 73.4, text: "скатертина" },
+      { x: 82.9, y: 90.5, text: "кошик з нитками" },
+      { x: 80.9, y: 69.6, text: "скриня" },
+      { x: 81, y: 20.1, text: "таріль" },
+      { x: 81.7, y: 32, text: "полиця з книгами" },
+      { x: 36, y: 62.1, text: "сорочка" },
+      { x: 41.5, y: 83.1, text: "лава" },
+      { x: 30.4, y: 33.8, text: "цибуля" },
+      { x: 6.1,  y: 68, text: "віник" },
+      { x: 7.3,  y: 35.3, text: "рогач" },
+      { x: 14, y: 68, text: "мішалка" },
+      { x: 16.2, y: 52.4, text: "казан" },
+      { x: 22.1, y: 57.4, text: "прас" },
+      { x: 43.1, y: 63.6, text: "кружка" },
+      { x: 52.4, y: 50.1, text: "лампа" },
+      { x: 50.8, y: 62.5, text: "глек" },
+      { x: 36.9, y: 18.4, text: "глечики" },
+      { x: 71.3, y: 35.8, text: "креденс" },
+      { x: 37.7, y: 41.9, text: "шибка" },
+      { x: 82, y: 53.8, text: "бриль" },
+      { x: 40.7, y: 6.6,  text: "сволок" },
+      { x: 87.4, y: 52.8, text: "дідух" },
+      { x: 85.1, y: 79.3, text: "відро" },
+      { x: 16.2, y: 37.3, text: "піч" },
+      { x: 24.2, y: 49, text: "мисник" },
+{ x: 29.2, y: 81, text: "кіт" },
+{ x: 2.5, y: 28.4, text: "свитка" },
+{ x: 7.9, y: 16.2, text: "сухі трави" },
+{ x: 9.9, y: 83.3, text: "кошик з дровами" },
+{ x: 16.6, y: 24.7, text: "горнята" },
+{ x: 24.7, y: 25.4, text: "ікона з рушниками" },
+{ x: 28.8, y: 58.3, text: "прядка" },
+{ x: 55.1, y: 39.4, text: "рушник" },
+{ x: 23.2, y: 84, text: "курка" },
+{ x: 48.6, y: 31, text: "годинник" },
+{ x: 48.7, y: 11.8, text: "колесо з світильником" },
+{ x: 46.9, y: 48, text: "глечик з соняхами" },
+{ x: 58.9, y: 65.1, text: "паляниця" },
+{ x: 56.9, y: 80.1, text: "рубель" },
+{ x: 62.3, y: 59.7, text: "гребінь" },
+{ x: 67.7, y: 74.4, text: "іграшка коник" },
+{ x: 73.7, y: 18.4, text: "баранчик" },
+{ x: 69.8, y: 18.4, text: "кошик" },
+{ x: 76.8, y: 32.9, text: "часник з перцем" },
+{ x: 88.4, y: 38.8, text: "бандура" },
+{ x: 86.2, y: 23.4, text: "лялька-мотанка" },
+      { x: 73.8, y: 76.3, text: "чоботи" }
+    ];
+
+    const DEFAULT_TASKS = [
+      { id: 1,  level: "Початковий", x: 16, y: 58.7, q: "Який коефіцієнт $a$ у рівнянні $3x^2 - 5x + 2 = 0$?", ans: ["3"] },
+      { id: 2,  level: "Початковий", x: 17.3, y: 37.4, q: "Який коефіцієнт $b$ у рівнянні $x^2 + 7x - 4 = 0$?", ans: ["7"] },
+      { id: 3,  level: "Початковий", x: 33.8, y: 20.7, q: "Який вільний член $c$ у рівнянні $2x^2 - 3x - 9 = 0$?", ans: ["-9"] },
+      { id: 4,  level: "Початковий", x: 29, y: 62.9, q: "Чи є рівняння $5x^2 = 0$ неповним квадратним? (так/ні)", ans: ["так"] },
+      { id: 5,  level: "Початковий", x: 35.3, y: 66.4, q: "Розв'яжіть $x^2 = 16$. Вкажіть додатний корінь.", ans: ["4"] },
+      { id: 6,  level: "Початковий", x: 55.3, y: 82.6, q: "Обчисліть $x^2$, якщо $x = -6$.", ans: ["36"] },
+      { id: 7,  level: "Середній",   x: 47, y: 53.8, q: "Розв'яжіть $x^2 - 9x = 0$. Вкажіть більший корінь.", ans: ["9"] },
+      { id: 8,  level: "Середній",   x: 58.6, y: 68.9, q: "Розв'яжіть $2x^2 - 8 = 0$. Вкажіть менший корінь.", ans: ["-2"] },
+      { id: 9,  level: "Середній",   x: 67.8, y: 78.7, q: "Знайдіть дискримінант $D$ рівняння $x^2 - 5x + 6 = 0$.", ans: ["1"] },
+      { id: 10, level: "Середній",   x: 74.1, y: 79.9, q: "Знайдіть дискримінант $D$ рівняння $x^2 + 4x + 4 = 0$.", ans: ["0"] },
+      { id: 11, level: "Середній",   x: 81.1, y: 20.7, q: "Скільки коренів має рівняння $x^2 + 9 = 0$?", ans: ["0"] },
+      { id: 12, level: "Середній",   x: 85.8, y: 27.7, q: "За т. Вієта для $x^2 - 7x + 10 = 0$ знайдіть $x_1 + x_2$.", ans: ["7"] },
+      { id: 13, level: "Достатній", x: 88.3, y: 41.3, q: "За т. Вієта для $x^2 - 7x + 10 = 0$ знайдіть $x_1 \\cdot x_2$.", ans: ["10"] },
+      { id: 14, level: "Достатній", x: 85.7, y: 89.6, q: "Розв'яжіть $x^2 - 5x + 6 = 0$. Вкажіть більший корінь.", ans: ["3"] },
+      { id: 15, level: "Достатній", x: 9.8,  y: 85.8, q: "Розв'яжіть $x^2 + 3x - 10 = 0$. Вкажіть менший корінь.", ans: ["-5"] },
+      { id: 16, level: "Достатній", x: 29, y: 82.9, q: "Знайдіть $D$ рівняння $2x^2 - 3x - 2 = 0$.", ans: ["25"] },
+      { id: 17, level: "Достатній", x: 2.4, y: 31.8, q: "Розв'яжіть $3x^2 - 12 = 0$. Вкажіть додатний корінь.", ans: ["2"] },
+      { id: 18, level: "Достатній", x: 48.7, y: 34.7, q: "При якому $b > 0$ рівняння $x^2 + bx + 9 = 0$ має 1 корінь?", ans: ["6"] },
+      { id: 19, level: "Високий",   x: 7.7, y: 20.3, q: "Розв'яжіть $2x^2 - 5x + 2 = 0$. Вкажіть більший корінь.", ans: ["2", "2.0", "2,0"] },
+      { id: 20, level: "Високий",   x: 69.8, y: 23.2, q: "Знайдіть $x_1^2 + x_2^2$ для $x^2 - 4x + 1 = 0$.", ans: ["14"] },
+      { id: 21, level: "Високий",   x: 71.2, y: 44.2, q: "Зведене рівняння з коренями $-3$ і $5$: вкажіть $b$.", ans: ["-2"] },
+      { id: 22, level: "Високий",   x: 76.8, y: 38.9, q: "При якому $c$ рівняння $x^2 - 6x + c = 0$ має два рівні корені?", ans: ["9"] },
+      { id: 23, level: "Високий",   x: 81.6, y: 58.7, q: "Розв'яжіть $(x-1)(x+4)=0$. Вкажіть менший корінь.", ans: ["-4"] },
+      { id: 24, level: "Високий",   x: 88.3, y: 41.3, q: "Обчисліть $x_1^2 x_2 + x_1 x_2^2$ для $x^2 - 6x + 8 = 0$.", ans: ["48"] }
+    ];
+
+    const LOCK_POS = { x: 94, y: 53.1 };
+    let TASKS = cloneData(DEFAULT_TASKS);
+
+    function getCodeLetters() {
+      return phraseToLetters(questMeta.codePhrase);
+    }
+
+    function applyQuestMeta() {
+      const title = (questMeta.title || DEFAULT_META.title).trim();
+      const topic = (questMeta.topic || DEFAULT_META.topic).trim();
+      questMeta.codePhrase = normalizePhrase(questMeta.codePhrase || DEFAULT_CODE_PHRASE);
+      document.title = topic ? `${title} — ${topic}` : title;
+
+      const regTitleEl = document.getElementById("regQuestTitle");
+      const regTopicEl = document.getElementById("regQuestTopic");
+      const hudMetaEl = document.getElementById("hudMeta");
+      if (regTitleEl) regTitleEl.textContent = title;
+      if (regTopicEl) regTopicEl.textContent = topic;
+      if (hudMetaEl) {
+        const text = topic ? `${title} • ${topic}` : title;
+        hudMetaEl.textContent = text;
+        hudMetaEl.title = text;
+      }
+      buildLockBoxesFromPhrase();
+    }
+
+    function applySharedConfigFromUrl() {
+      try {
+        const hash = window.location.hash || "";
+        const m = hash.match(/cfg=([^&]+)/);
+        if (!m) return;
+        const bin = atob(decodeURIComponent(m[1]));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const data = JSON.parse(new TextDecoder().decode(bytes));
+        if (data.meta && typeof data.meta === "object") {
+          questMeta = {
+            title: String(data.meta.title || DEFAULT_META.title),
+            topic: String(data.meta.topic || DEFAULT_META.topic),
+            codePhrase: normalizePhrase(data.meta.codePhrase || DEFAULT_CODE_PHRASE)
+          };
+        }
+        if (Array.isArray(data.tasks) && data.tasks.length) {
+          TASKS = DEFAULT_TASKS.map((def, idx) => {
+            const item = data.tasks[idx];
+            if (!item) return cloneData(def);
+            return {
+              ...def,
+              q: typeof item.q === "string" ? item.q : def.q,
+              ans: Array.isArray(item.ans) && item.ans.length ? item.ans.map(String) : def.ans
+            };
+          });
+        }
+        if (data.sheet && typeof data.sheet === "object") {
+          sheetConfig = {
+            sheetUrl: String(data.sheet.sheetUrl || sheetConfig.sheetUrl || ""),
+            scriptUrl: String(data.sheet.scriptUrl || sheetConfig.scriptUrl || "")
+          };
+          saveSheetConfig();
+        }
+      } catch (_) {}
+    }
+
+    function loadSavedTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.tasks) && data.tasks.length) {
+          TASKS = DEFAULT_TASKS.map((def, idx) => {
+            const item = data.tasks[idx];
+            if (!item) return cloneData(def);
+            return {
+              ...def,
+              q: typeof item.q === "string" ? item.q : def.q,
+              ans: Array.isArray(item.ans) && item.ans.length ? item.ans.map(String) : def.ans
+            };
+          });
+        }
+      } catch (_) {}
+    }
+
+    function saveTasksToStorage(toastMsg = "Завдання збережено!") {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasks: TASKS }));
+        if (toastMsg) showToast(toastMsg);
+      } catch (_) {
+        showToast("Не вдалося зберегти завдання.");
+      }
+    }
+
+    loadSavedTasks();
+    applySharedConfigFromUrl();
+
+    let role = "student";
+    let student = { name: "", cls: "" };
+    let score = 0;
+    let attemptsLeft = {};
+    let taskState = {};
+    let lockedTasks = {};
+    let placedLetters = [];
+    let currentTask = null;
+    let started = false;
+    let finished = false;
+    let unlockedExit = false;
+    let elapsedSec = 0;
+    let timerId = null;
+
+    const stage = document.getElementById("stage");
+    const track = document.getElementById("track");
+    let offsetX = 0, copyWidth = 0, isDragging = false, dragMoved = false, startX = 0, startOffset = 0;
+    let emptyClickTimes = [];
+
+    const bgMusic = document.getElementById("bgMusic");
+    const soundBtn = document.getElementById("soundBtn");
+    let soundOn = false;
+
+    function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+    function renderMathHtml(text) {
+      const safe = escapeHtml(text);
+      if (!window.katex) return safe;
+      const parts = safe.split("$$");
+      let out = "";
+      for (let i = 0; i < parts.length; i++) {
+        if (i % 2 === 1) {
+          try { out += katex.renderToString(parts[i], { displayMode: true, throwOnError: false }); }
+          catch (_) { out += parts[i]; }
+        } else {
+          const inlineParts = parts[i].split("$");
+          for (let j = 0; j < inlineParts.length; j++) {
+            if (j % 2 === 1) {
+              try { out += katex.renderToString(inlineParts[j], { displayMode: false, throwOnError: false }); }
+              catch (_) { out += inlineParts[j]; }
+            } else {
+              out += inlineParts[j];
+            }
+          }
+        }
+      }
+      return out;
+    }
+
+    function syncLettersSlotsLength() {
+      const len = Math.max(1, getCodeLetters().length || TASKS.length);
+      const next = Array(len).fill("");
+      for (let i = 0; i < Math.min(placedLetters.length, len); i++) next[i] = placedLetters[i];
+      placedLetters = next;
+    }
+
+    function initState() {
+      score = 0;
+      attemptsLeft = {};
+      taskState = {};
+      lockedTasks = {};
+      placedLetters = Array(Math.max(1, getCodeLetters().length || TASKS.length)).fill("");
+      finished = false;
+      unlockedExit = false;
+      elapsedSec = 0;
+      TASKS.forEach(t => { attemptsLeft[t.id] = 2; });
+      renderLetters();
+      updateHud();
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function updateHud() {
+      const done = Object.keys(taskState).length;
+      const total = TASKS.length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("hudTasks").textContent = `Завдання: ${done} / ${total}`;
+      document.getElementById("hudPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+      document.getElementById("hudScore").textContent = `Бали: ${score}`;
+      document.getElementById("hudTimer").textContent = `Час: ${formatTime(elapsedSec)}`;
+    }
+
+    function renderLetters() {
+      syncLettersSlotsLength();
+      const wrap = document.getElementById("lettersSlots");
+      const codeLetters = getCodeLetters();
+      document.getElementById("lettersTitle").textContent =
+        `Ключова фраза (${codeLetters.length} літер, завдання: ${TASKS.length}):`;
+      wrap.innerHTML = "";
+      for (let i = 0; i < placedLetters.length; i++) {
+        const slot = document.createElement("div");
+        slot.className = "letter-slot" + (placedLetters[i] ? " filled" : "");
+        slot.textContent = placedLetters[i] || "";
+        wrap.appendChild(slot);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 3200);
+    }
+
+    function normalizeOffset() {
+      if (!copyWidth) return;
+      offsetX = ((offsetX % copyWidth) + copyWidth) % copyWidth;
+      track.style.transform = `translate3d(${-offsetX}px, 0, 0)`;
+    }
+
+    function refreshLockButtons() {
+      const allDone = TASKS.length > 0 && Object.keys(taskState).length >= TASKS.length;
+      document.querySelectorAll(".lock-hotspot").forEach(btn => {
+        btn.classList.remove("locked", "ready", "unlocked");
+        if (unlockedExit) {
+          btn.classList.add("unlocked");
+          btn.innerHTML = `
+            <span class="door-unlocked-tag">✓ Відчинено</span>
+            <span class="lock-icon">🔓</span>
+            <span class="door-badge">Двері відчинено</span>
+          `;
+        } else if (allDone) {
+          btn.classList.add("ready");
+          btn.innerHTML = `
+            <span class="lock-icon">🔓</span>
+            <span class="door-badge">Відчинити замок</span>
+          `;
+        } else {
+          btn.classList.add("locked");
+          btn.innerHTML = `
+            <span class="lock-icon">🔒</span>
+            <span class="door-badge">Замок виходу (фраза)</span>
+          `;
+        }
+      });
+    }
+
+    function syncPanoWidth() {
+  const first = track.firstElementChild;
+  if (!first) return;
+  const w = first.getBoundingClientRect().width;
+  if (w > 0) {
+    copyWidth = w;
+    normalizeOffset();
+  }
+}
+
+function buildTrack(src) {
+  track.innerHTML = "";
+  for (let i = 0; i < 3; i++) {
+    const copy = document.createElement("div");
+    copy.className = "pano-copy";
+
+    const img = document.createElement("img");
+    img.alt = questMeta.title || "Українська хата";
+    img.addEventListener("load", () => {
+      requestAnimationFrame(syncPanoWidth);
+    });
+    img.src = src;
+    if (img.complete) {
+      requestAnimationFrame(syncPanoWidth);
+    }
+    copy.appendChild(img);
+
+    OBJECT_LABELS.forEach((lbl) => {
+      const zone = document.createElement("button");
+      zone.type = "button";
+      zone.className = "obj-zone";
+      zone.style.left = `${lbl.x}%`;
+      zone.style.top = `${lbl.y}%`;
+      const tip = document.createElement("span");
+      tip.className = "obj-tooltip";
+      tip.textContent = lbl.text;
+      zone.appendChild(tip);
+      zone.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".obj-zone.touched").forEach(el => el.classList.remove("touched"));
+        zone.classList.add("touched");
+      });
+      copy.appendChild(zone);
+    });
+
+    TASKS.forEach((task) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hotspot" + (taskState[task.id] ? ` ${taskState[task.id]}` : "");
+      btn.dataset.taskId = task.id;
+      btn.style.left = `${task.x}%`;
+      btn.style.top = `${task.y}%`;
+      btn.textContent = task.id;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!started || finished) return;
+        openTask(task);
+      });
+      copy.appendChild(btn);
+    });
+
+    const lockBtn = document.createElement("button");
+    lockBtn.type = "button";
+    lockBtn.className = "lock-hotspot";
+    lockBtn.style.left = `${LOCK_POS.x}%`;
+    lockBtn.style.top = `${LOCK_POS.y}%`;
+    lockBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!started || finished) return;
+      openLockModal();
+    });
+    copy.appendChild(lockBtn);
+
+    track.appendChild(copy);
+  }
+  refreshLockButtons();
+  requestAnimationFrame(syncPanoWidth);
+}
+    function refreshHotspotStyles() {
+      TASKS.forEach(t => {
+        document.querySelectorAll(`.hotspot[data-task-id="${t.id}"]`).forEach(el => {
+          el.classList.remove("solved", "failed");
+          if (taskState[t.id]) el.classList.add(taskState[t.id]);
+        });
+      });
+      refreshLockButtons();
+    }
+
+    function openTask(task) {
+      currentTask = task;
+      document.getElementById("taskLevel").textContent = `${task.level} рівень`;
+      document.getElementById("taskTitle").textContent = `Завдання №${task.id}`;
+      document.getElementById("taskQuestion").innerHTML = renderMathHtml(task.q);
+      document.getElementById("taskAnswer").value = "";
+      document.getElementById("taskStatus").textContent = "";
+      document.getElementById("taskStatus").className = "status-msg";
+
+      const isLocked = !!lockedTasks[task.id];
+      const alreadyDone = !!taskState[task.id];
+      document.getElementById("taskLockBanner").style.display = isLocked ? "block" : "none";
+      document.getElementById("taskAttemptsInfo").textContent = alreadyDone
+        ? `Завдання вже завершено (${taskState[task.id] === "solved" ? "зараховано" : "спроби вичерпано"}).`
+        : `Залишилось спроб: ${attemptsLeft[task.id] ?? 2}`;
+
+      const disabled = isLocked || alreadyDone || (attemptsLeft[task.id] ?? 2) <= 0;
+      document.getElementById("taskAnswer").disabled = disabled;
+      document.getElementById("submitTaskBtn").disabled = disabled;
+      document.getElementById("taskModal").classList.add("open");
+    }
+
+    document.getElementById("submitTaskBtn").addEventListener("click", () => {
+      if (!currentTask || lockedTasks[currentTask.id] || taskState[currentTask.id]) return;
+      const raw = document.getElementById("taskAnswer").value.trim().toLowerCase().replace(",", ".");
+      const statusEl = document.getElementById("taskStatus");
+      const ok = currentTask.ans.some(a => a.replace(",", ".").toLowerCase() === raw);
+
+      if (ok) {
+        taskState[currentTask.id] = "solved";
+        score += 1;
+        const codeLetters = getCodeLetters();
+        const taskIndex = TASKS.findIndex(t => t.id === currentTask.id);
+        const idx = taskIndex >= 0 ? taskIndex : (currentTask.id - 1);
+        const letter = codeLetters[idx] || "";
+        syncLettersSlotsLength();
+        if (idx >= 0 && idx < placedLetters.length) placedLetters[idx] = letter;
+        renderLetters();
+        refreshHotspotStyles();
+        updateHud();
+        statusEl.textContent = letter ? `Правильно! +1 бал і літера «${letter}».` : "Правильно! +1 бал.";
+        statusEl.className = "status-msg ok";
+        document.getElementById("taskAnswer").disabled = true;
+        document.getElementById("submitTaskBtn").disabled = true;
+      } else {
+        attemptsLeft[currentTask.id] = (attemptsLeft[currentTask.id] ?? 2) - 1;
+        if (attemptsLeft[currentTask.id] <= 0) {
+          taskState[currentTask.id] = "failed";
+          refreshHotspotStyles();
+          updateHud();
+          statusEl.textContent = "Спроби вичерпано.";
+          statusEl.className = "status-msg err";
+          document.getElementById("taskAnswer").disabled = true;
+          document.getElementById("submitTaskBtn").disabled = true;
+        } else {
+          document.getElementById("taskAttemptsInfo").textContent = `Залишилось спроб: ${attemptsLeft[currentTask.id]}`;
+          statusEl.textContent = "Неправильно. Спробуйте ще раз.";
+          statusEl.className = "status-msg err";
+        }
+      }
+    });
+
+    document.getElementById("closeTaskBtn").addEventListener("click", () => {
+      currentTask = null;
+      document.getElementById("taskModal").classList.remove("open");
+    });
+
+    function lockActiveTaskIfOpen() {
+      if (!started || finished) return;
+      if (currentTask && document.getElementById("taskModal").classList.contains("open") && !taskState[currentTask.id]) {
+        lockedTasks[currentTask.id] = true;
+        document.getElementById("taskLockBanner").style.display = "block";
+        document.getElementById("taskAnswer").disabled = true;
+        document.getElementById("submitTaskBtn").disabled = true;
+      }
+    }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) lockActiveTaskIfOpen(); });
+    window.addEventListener("blur", lockActiveTaskIfOpen);
+
+    let allPhraseBoxes = [];
+
+    function buildLockBoxesFromPhrase() {
+      const container = document.getElementById("lockBoxesContainer");
+      const promptEl = document.getElementById("lockPrompt");
+      if (!container) return;
+
+      const phrase = normalizePhrase(questMeta.codePhrase || DEFAULT_CODE_PHRASE);
+      const words = phrase.split(/\s+/).filter(Boolean);
+      const totalLetters = phraseToLetters(phrase).length;
+
+      if (promptEl) promptEl.textContent = `Введіть кодову фразу з ${totalLetters} літер без пропусків:`;
+
+      container.innerHTML = "";
+      allPhraseBoxes = [];
+
+      words.forEach((word) => {
+        const wrap = document.createElement("div");
+        wrap.className = "phrase-boxes";
+
+        for (let i = 0; i < word.length; i++) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.maxLength = 1;
+          inp.className = "phrase-box";
+          const idx = allPhraseBoxes.length;
+          allPhraseBoxes.push(inp);
+
+          inp.addEventListener("input", () => {
+            inp.value = inp.value.replace(/[^А-Яа-яІіЇїЄєҐґA-Za-z0-9]/g, "").toUpperCase();
+            if (inp.value && idx + 1 < allPhraseBoxes.length) allPhraseBoxes[idx + 1].focus();
+          });
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace" && !inp.value && idx - 1 >= 0) allPhraseBoxes[idx - 1].focus();
+          });
+          wrap.appendChild(inp);
+        }
+        container.appendChild(wrap);
+      });
+    }
+
+    function openLockModal() {
+      buildLockBoxesFromPhrase();
+      document.getElementById("lockStatus").textContent = "";
+      document.getElementById("lockModal").classList.add("open");
+      allPhraseBoxes[0]?.focus();
+    }
+    document.getElementById("closeLockBtn").addEventListener("click", () => document.getElementById("lockModal").classList.remove("open"));
+    document.getElementById("checkLockBtn").addEventListener("click", () => {
+      const entered = allPhraseBoxes.map(b => b.value.toUpperCase()).join("");
+      const expected = getCodeLetters().join("");
+      const st = document.getElementById("lockStatus");
+      if (expected && entered === expected) {
+        unlockedExit = true;
+        st.textContent = "Замок відчинено!";
+        st.className = "status-msg ok";
+        refreshLockButtons();
+        setTimeout(() => {
+          document.getElementById("lockModal").classList.remove("open");
+          finishQuest(true);
+        }, 600);
+      } else {
+        st.textContent = "Кодова фраза невірна.";
+        st.className = "status-msg err";
+      }
+    });
+
+    function buildResultRow(grade12) {
+      const now = new Date();
+      const dateStr = now.toLocaleString("uk-UA", {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit"
+      });
+      return {
+        "Дата": dateStr,
+        "Прізвище та ім'я": student.name,
+        "Клас": student.cls,
+        "Час": formatTime(elapsedSec),
+        "Бали": `${score} / ${TASKS.length}`,
+        "Оцінка": grade12
+      };
+    }
+
+    async function sendResultToSheet(row) {
+      if (!sheetConfig.scriptUrl) return { ok: false, reason: "no_script" };
+      try {
+        await fetch(sheetConfig.scriptUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(row)
+        });
+        return { ok: true };
+      } catch (_) {
+        return { ok: false, reason: "network" };
+      }
+    }
+
+    async function finishQuest(viaExit = false) {
+      if (finished) return;
+      finished = true;
+      clearInterval(timerId);
+      const grade12 = TASKS.length ? Math.max(1, Math.min(12, Math.round((score / TASKS.length) * 12))) : 0;
+      document.getElementById("resultBody").innerHTML = `
+        <strong>Квест:</strong> ${escapeHtml(questMeta.title)} (${escapeHtml(questMeta.topic)})<br>
+        <strong>Учасник:</strong> ${escapeHtml(student.name)} (${escapeHtml(student.cls)})<br>
+        <strong>Завершення:</strong> ${viaExit ? "Відчинено замок" : "Дострокове"}<br>
+        <strong>Бали:</strong> ${score} / ${TASKS.length}<br>
+        <strong>Оцінка (12-бальна):</strong> ${grade12}<br>
+        <strong>Час:</strong> ${formatTime(elapsedSec)}
+      `;
+      const sheetStatusEl = document.getElementById("resultSheetStatus");
+      sheetStatusEl.textContent = "";
+      sheetStatusEl.className = "status-msg";
+      document.getElementById("resultModal").classList.add("open");
+
+      if (role === "student" && sheetConfig.scriptUrl) {
+        sheetStatusEl.textContent = "Надсилання результатів у таблицю...";
+        const res = await sendResultToSheet(buildResultRow(grade12));
+        if (res.ok) {
+          sheetStatusEl.textContent = "Результат надіслано до Google Таблиці.";
+          sheetStatusEl.className = "status-msg ok";
+        } else {
+          sheetStatusEl.textContent = "Не вдалося надіслати результат до таблиці.";
+          sheetStatusEl.className = "status-msg err";
+        }
+      }
+    }
+
+    document.getElementById("finishEarlyBtn").addEventListener("click", () => {
+      if (started && !finished) finishQuest(false);
+    });
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      document.getElementById("resultModal").classList.remove("open");
+      allPhraseBoxes.forEach(b => b.value = "");
+      initState();
+      buildTrack(PANORAMA_SRC);
+requestAnimationFrame(syncPanoWidth);
+      startTimer();
+    });
+
+    document.getElementById("exitQuestBtn").addEventListener("click", () => {
+      clearInterval(timerId);
+      bgMusic.pause();
+      soundOn = false;
+      soundBtn.textContent = "Звук: ВИМК";
+      started = false;
+      finished = false;
+      currentTask = null;
+      document.body.classList.remove("teacher-mode");
+      document.querySelectorAll(".modal-backdrop.open").forEach(el => el.classList.remove("open"));
+      student = { name: "", cls: "" };
+      document.getElementById("regName").value = "";
+      document.getElementById("regClass").value = "";
+      if (teacherPassInput) teacherPassInput.value = "";
+      document.getElementById("regErr").textContent = "";
+      allPhraseBoxes.forEach(b => b.value = "");
+      initState();
+      buildTrack(PANORAMA_SRC);
+      try { window.close(); } catch (_) {}
+      document.getElementById("regModal").classList.add("open");
+      showToast("Квест завершено. Ви вийшли із сесії.");
+    });
+
+    // Вхід
+    const roleSelect = document.getElementById("roleSelect");
+    const teacherPassInput = document.getElementById("teacherPass");
+    const togglePassBtn = document.getElementById("togglePassBtn");
+
+    function applyUrlRoleLock() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("role") === "student") {
+        roleSelect.value = "student";
+        document.getElementById("roleRow").style.display = "none";
+        document.getElementById("teacherFields").style.display = "none";
+        document.getElementById("studentFields").style.display = "block";
+      }
+    }
+    applyUrlRoleLock();
+
+    function resetPassVisibility() {
+      if (!teacherPassInput || !togglePassBtn) return;
+      teacherPassInput.type = "password";
+      togglePassBtn.textContent = "Показати";
+    }
+
+    if (togglePassBtn && teacherPassInput) {
+      togglePassBtn.addEventListener("click", () => {
+        const isHidden = teacherPassInput.type === "password";
+        teacherPassInput.type = isHidden ? "text" : "password";
+        togglePassBtn.textContent = isHidden ? "Сховати" : "Показати";
+      });
+    }
+
+    roleSelect.addEventListener("change", () => {
+      const isT = roleSelect.value === "teacher";
+      document.getElementById("studentFields").style.display = isT ? "none" : "block";
+      document.getElementById("teacherFields").style.display = isT ? "block" : "none";
+      document.getElementById("regErr").textContent = "";
+      resetPassVisibility();
+    });
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      role = roleSelect.value;
+      const errEl = document.getElementById("regErr");
+      if (role === "teacher") {
+        if ((teacherPassInput ? teacherPassInput.value : "") !== TEACHER_PASS) {
+          errEl.textContent = "Невірний пароль учителя.";
+          return;
+        }
+        document.body.classList.add("teacher-mode");
+        student = { name: "Учитель", cls: "Конструктор" };
+      } else {
+        const name = document.getElementById("regName").value.trim();
+        const cls = document.getElementById("regClass").value.trim();
+        if (!name || !cls) {
+          errEl.textContent = "Заповніть прізвище, ім'я та клас.";
+          return;
+        }
+        document.body.classList.remove("teacher-mode");
+        student = { name, cls };
+      }
+      started = true;
+      document.getElementById("regModal").classList.remove("open");
+      initState();
+      rebuildBuilderSelect();
+      buildTrack(PANORAMA_SRC);
+      startTimer();
+    });
+
+    // Спрощений конструктор учителя
+    const builderSelect = document.getElementById("builderTaskSelect");
+    const builderQ = document.getElementById("builderQ");
+    const builderPreview = document.getElementById("builderPreview");
+
+    function updateBuilderPreview() {
+      if (!builderQ || !builderPreview) return;
+      builderPreview.innerHTML = renderMathHtml(builderQ.value || "");
+    }
+
+    function rebuildBuilderSelect() {
+      const prev = builderSelect.value;
+      builderSelect.innerHTML = "";
+      TASKS.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = `Завдання №${t.id}`;
+        builderSelect.appendChild(opt);
+      });
+      if (prev && TASKS.some(t => String(t.id) === String(prev))) {
+        builderSelect.value = prev;
+      }
+    }
+
+    function fillBuilderForm() {
+      const t = TASKS.find(x => x.id === Number(builderSelect.value)) || TASKS[0];
+      if (!t) return;
+      builderQ.value = t.q;
+      document.getElementById("builderAns").value = t.ans.join(", ");
+      document.getElementById("builderStatus").textContent = "";
+      updateBuilderPreview();
+    }
+
+    document.getElementById("openBuilderBtn").addEventListener("click", () => {
+      if (role !== "teacher") return;
+      rebuildBuilderSelect();
+      fillBuilderForm();
+      document.getElementById("builderModal").classList.add("open");
+    });
+
+    builderSelect.addEventListener("change", fillBuilderForm);
+    builderQ.addEventListener("input", updateBuilderPreview);
+
+    document.getElementById("closeBuilderBtn").addEventListener("click", () => {
+      document.getElementById("builderModal").classList.remove("open");
+    });
+
+    document.getElementById("cancelBuilderBtn").addEventListener("click", () => {
+      fillBuilderForm();
+      document.getElementById("builderStatus").textContent = "";
+      document.getElementById("builderModal").classList.remove("open");
+    });
+
+   document.getElementById("saveTaskEditBtn").addEventListener("click", () => {
+  const statusEl = document.getElementById("builderStatus");
+  const t = TASKS.find(x => x.id === Number(builderSelect.value));
+  if (!t) return;
+  t.q = builderQ.value.trim();
+  t.ans = document.getElementById("builderAns").value.split(",").map(s => s.trim()).filter(Boolean);
+  saveTasksToStorage(null);
+  statusEl.textContent = `Завдання №${t.id} збережено.`;
+  statusEl.className = "status-msg ok";
+});
+
+    // Конструктор формул у комірках
+    (function () {
+      const tplModal = document.getElementById("tplModal");
+      const tplTitle = document.getElementById("tplTitle");
+      const tplFields = document.getElementById("tplFields");
+      const tplLive = document.getElementById("tplLivePreview");
+
+      let tplMode = "pow";
+      let activeCell = null;
+
+      function wrapLatex(expr) {
+        const val = builderQ.value || "";
+        const start = builderQ.selectionStart ?? val.length;
+        const before = val.slice(0, start);
+        const dollarCount = (before.match(/(?<!\\)\$/g) || []).length;
+        return dollarCount % 2 === 1 ? expr : `$${expr}$`;
+      }
+
+      function insertIntoTask(snippet) {
+        const start = builderQ.selectionStart ?? builderQ.value.length;
+        const end = builderQ.selectionEnd ?? builderQ.value.length;
+        builderQ.value = builderQ.value.slice(0, start) + snippet + builderQ.value.slice(end);
+        const pos = start + snippet.length;
+        builderQ.focus();
+        builderQ.setSelectionRange(pos, pos);
+        updateBuilderPreview();
+      }
+
+      function currentExpr() {
+        const vals = [...tplFields.querySelectorAll("input")].map(i => i.value.trim());
+        if (tplMode === "pow")  return `${vals[0] || "x"}^{${vals[1] || "2"}}`;
+        if (tplMode === "frac") return `\\frac{${vals[0] || "a"}}{${vals[1] || "b"}}`;
+        if (tplMode === "sqrt") return `\\sqrt{${vals[0] || "a"}}`;
+        if (tplMode === "sub")  return `${vals[0] || "x"}_{${vals[1] || "1"}}`;
+        return "";
+      }
+
+      function refreshTplPreview() {
+        tplLive.innerHTML = renderMathHtml(wrapLatex(currentExpr()));
+      }
+
+      function setActiveCell(inp) {
+        tplFields.querySelectorAll("input").forEach(el => el.classList.remove("tpl-cell-active"));
+        activeCell = inp || null;
+        if (activeCell) activeCell.classList.add("tpl-cell-active");
+      }
+
+      function openTemplate(nextMode) {
+        tplMode = nextMode;
+        const defs = {
+          pow:  ["Степінь у комірках", [["Основа", "x"], ["Степінь", "2"]]],
+          frac: ["Дріб у комірках", [["Чисельник", ""], ["Знаменник", ""]]],
+          sqrt: ["Корінь у комірці", [["Підкореневий вираз", ""]]],
+          sub:  ["Індекс у комірках", [["Змінна", "x"], ["Індекс", "1"]]]
+        };
+        const [title, cells] = defs[tplMode];
+        tplTitle.textContent = title;
+        tplFields.innerHTML = cells.map(([label, val], idx) => `
+          <div class="field-row" style="flex:1;min-width:140px;margin:0;">
+            <label>${label}</label>
+            <input type="text" data-cell="${idx}" value="${escapeHtml(val)}" autocomplete="off">
+          </div>
+        `).join("");
+
+        const inputs = [...tplFields.querySelectorAll("input")];
+        setActiveCell(inputs[0] || null);
+        inputs.forEach(inp => {
+          inp.addEventListener("focus", () => setActiveCell(inp));
+          inp.addEventListener("input", refreshTplPreview);
+        });
+        refreshTplPreview();
+        tplModal.classList.add("open");
+        inputs[0]?.focus();
+      }
+
+      function nestInActiveCell(kind) {
+        if (!activeCell) return;
+        const cur = activeCell.value.trim();
+        if (kind === "pow") {
+          activeCell.value = `${cur || "x"}^{2}`;
+        } else if (kind === "sqrt") {
+          activeCell.value = `\\sqrt{${cur || "a"}}`;
+        } else if (kind === "sub") {
+          activeCell.value = `${cur || "x"}_{1}`;
+        }
+        refreshTplPreview();
+        activeCell.focus();
+      }
+
+      document.getElementById("tplPowerBtn")?.addEventListener("click", () => openTemplate("pow"));
+      document.getElementById("tplFracBtn")?.addEventListener("click", () => openTemplate("frac"));
+      document.getElementById("tplSqrtBtn")?.addEventListener("click", () => openTemplate("sqrt"));
+      document.getElementById("tplSubBtn")?.addEventListener("click", () => openTemplate("sub"));
+      document.getElementById("tplMulBtn")?.addEventListener("click", () => insertIntoTask(wrapLatex(" \\cdot ")));
+
+      document.getElementById("subPowBtn")?.addEventListener("click", () => nestInActiveCell("pow"));
+      document.getElementById("subSqrtBtn")?.addEventListener("click", () => nestInActiveCell("sqrt"));
+      document.getElementById("subSubBtn")?.addEventListener("click", () => nestInActiveCell("sub"));
+
+      document.getElementById("tplCancelBtn")?.addEventListener("click", () => tplModal.classList.remove("open"));
+      document.getElementById("tplInsertBtn")?.addEventListener("click", () => {
+        insertIntoTask(wrapLatex(currentExpr()));
+        tplModal.classList.remove("open");
+      });
+    })();
+
+    // Генератор посилання для учнів
+    function buildStudentLink(includeConfig = true) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("role", "student");
+      url.hash = "";
+      let usedConfig = false;
+      let warning = "";
+      if (includeConfig) {
+        const payload = {
+          meta: questMeta,
+          tasks: TASKS.map(t => ({ id: t.id, q: t.q, ans: t.ans })),
+          sheet: sheetConfig.scriptUrl ? { scriptUrl: sheetConfig.scriptUrl } : undefined
+        };
+        const bytes = new TextEncoder().encode(JSON.stringify(payload));
+        let bin = "";
+        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        const candidate = `${url.origin}${url.pathname}${url.search}#cfg=${encodeURIComponent(btoa(bin))}`;
+        if (candidate.length <= 32000) {
+          usedConfig = true;
+          return { link: candidate, usedConfig, warning };
+        }
+        warning = "Дані завеликі для посилання — згенеровано базове посилання без вшитої конфігурації.";
+      }
+      return { link: url.toString(), usedConfig, warning };
+    }
+
+    function refreshStudentLinkModal() {
+      const includeCfg = document.getElementById("includeConfigCheckbox").checked;
+      const res = buildStudentLink(includeCfg);
+      document.getElementById("studentLinkOutput").value = res.link;
+      const hint = document.getElementById("studentLinkHint");
+      hint.textContent = res.warning || (res.usedConfig
+        ? "Завдання та налаштування вшито в посилання."
+        : "Базове посилання на квест.");
+      hint.className = res.warning ? "field-hint warn" : "field-hint ok";
+      document.getElementById("studentLinkStatus").textContent = "";
+    }
+
+    document.getElementById("createStudentLinkBtn").addEventListener("click", () => {
+      refreshStudentLinkModal();
+      document.getElementById("studentLinkModal").classList.add("open");
+    });
+    document.getElementById("includeConfigCheckbox").addEventListener("change", refreshStudentLinkModal);
+    document.getElementById("closeStudentLinkBtn").addEventListener("click", () => {
+      document.getElementById("studentLinkModal").classList.remove("open");
+    });
+    document.getElementById("copyStudentLinkBtn").addEventListener("click", async () => {
+      const val = document.getElementById("studentLinkOutput").value;
+      const st = document.getElementById("studentLinkStatus");
+      try {
+        await navigator.clipboard.writeText(val);
+        st.textContent = "Посилання скопійовано.";
+        st.className = "status-msg ok";
+      } catch (_) {
+        document.getElementById("studentLinkOutput").select();
+        document.execCommand("copy");
+        st.textContent = "Посилання скопійовано.";
+        st.className = "status-msg ok";
+      }
+    });
+
+    // Налаштування Google Таблиці
+    function syncSheetOpenLink() {
+      const a = document.getElementById("openSheetLinkBtn");
+      if (sheetConfig.sheetUrl) {
+        a.href = sheetConfig.sheetUrl;
+        a.style.display = "inline-flex";
+      } else {
+        a.style.display = "none";
+      }
+    }
+
+    document.getElementById("addSheetBtn").addEventListener("click", () => {
+      document.getElementById("sheetViewInput").value = sheetConfig.sheetUrl || "";
+      document.getElementById("appsScriptInput").value = sheetConfig.scriptUrl || "";
+      document.getElementById("sheetStatus").textContent = "";
+      syncSheetOpenLink();
+      document.getElementById("sheetModal").classList.add("open");
+    });
+
+    document.getElementById("saveSheetBtn").addEventListener("click", () => {
+      sheetConfig.sheetUrl = document.getElementById("sheetViewInput").value.trim();
+      sheetConfig.scriptUrl = document.getElementById("appsScriptInput").value.trim();
+      saveSheetConfig();
+      syncSheetOpenLink();
+      const st = document.getElementById("sheetStatus");
+      st.textContent = sheetConfig.scriptUrl
+        ? "Таблицю та Web App збережено. Результати учнів надсилатимуться автоматично."
+        : "Адресу таблиці збережено. Для автозапису вкажіть URL Web App Google Apps Script.";
+      st.className = "status-msg ok";
+    });
+
+    document.getElementById("closeSheetBtn").addEventListener("click", () => {
+      document.getElementById("sheetModal").classList.remove("open");
+    });
+
+    function startTimer() {
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        if (!finished) { elapsedSec += 1; updateHud(); }
+      }, 1000);
+    }
+
+    soundBtn.addEventListener("click", async () => {
+      if (!soundOn) {
+        try {
+          await bgMusic.play();
+          soundOn = true;
+          soundBtn.textContent = "Звук: УВІМК";
+        } catch {
+          showToast("Не вдалося запустити 1.mp3.");
+        }
+      } else {
+        bgMusic.pause();
+        soundOn = false;
+        soundBtn.textContent = "Звук: ВИМК";
+      }
+    });
+
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".hotspot, .lock-hotspot, .obj-zone")) return;
+      document.querySelectorAll(".obj-zone.touched").forEach(el => el.classList.remove("touched"));
+      isDragging = true;
+      dragMoved = false;
+      startX = e.clientX;
+      startOffset = offsetX;
+      stage.classList.add("dragging");
+      stage.setPointerCapture(e.pointerId);
+    });
+
+    stage.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 4) dragMoved = true;
+      offsetX = startOffset - dx;
+      normalizeOffset();
+    });
+
+    function endDrag() {
+      isDragging = false;
+      stage.classList.remove("dragging");
+    }
+
+    stage.addEventListener("pointerup", (e) => {
+      const wasDrag = dragMoved;
+      endDrag();
+      if (!wasDrag && !e.target.closest(".hotspot, .lock-hotspot, .obj-zone")) {
+        const now = Date.now();
+        emptyClickTimes = emptyClickTimes.filter(t => now - t < 900);
+        emptyClickTimes.push(now);
+        if (emptyClickTimes.length >= 3) {
+          emptyClickTimes = [];
+          showToast(MOTIVATIONS[Math.floor(Math.random() * MOTIVATIONS.length)]);
+        }
+      }
+    });
+    stage.addEventListener("pointercancel", endDrag);
+
+    document.getElementById("leftBtn").addEventListener("click", () => { offsetX -= 240; normalizeOffset(); });
+    document.getElementById("rightBtn").addEventListener("click", () => { offsetX += 240; normalizeOffset(); });
+
+    window.addEventListener("resize", () => {
+      if (track.firstElementChild) {
+        copyWidth = track.firstElementChild.getBoundingClientRect().width;
+        normalizeOffset();
+      }
+    });
+const fullscreenBtn = document.getElementById("fullscreenBtn");
+const exitFullscreenBtn = document.getElementById("exitFullscreenBtn");
+
+function isFullscreenActive() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function updateFullscreenBtn() {
+  const isFull = isFullscreenActive();
+  if (fullscreenBtn) {
+    fullscreenBtn.textContent = isFull ? "🗗 Згорнути" : "⛶ На весь екран";
+  }
+  if (exitFullscreenBtn) {
+    exitFullscreenBtn.style.display = isFull ? "grid" : "none";
+  }
+}
+
+async function toggleFullscreen(forceExit = false) {
+  const el = document.documentElement;
+  const isFull = isFullscreenActive();
+  try {
+    if (forceExit || isFull) {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+    } else {
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+    }
+  } catch (_) {
+    showToast("Браузер не дозволив змінити повноекранний режим.");
+  }
+}
+
+function resyncLayoutAfterFullscreen() {
+  updateFullscreenBtn();
+  requestAnimationFrame(() => {
+    syncPanoWidth();
+    setTimeout(syncPanoWidth, 120);
+    setTimeout(syncPanoWidth, 300);
+  });
+}
+
+fullscreenBtn?.addEventListener("click", () => toggleFullscreen(false));
+exitFullscreenBtn?.addEventListener("click", () => toggleFullscreen(true));
+
+document.addEventListener("fullscreenchange", resyncLayoutAfterFullscreen);
+document.addEventListener("webkitfullscreenchange", resyncLayoutAfterFullscreen);
+updateFullscreenBtn();
+
+    initEmblems();
+    applyQuestMeta();
+    initState();
+    rebuildBuilderSelect();
+    buildTrack(PANORAMA_SRC);
+  </script>
+</body>
+</html>
