@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Квадратні рівняння (8 клас)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+    :root {
+      --blue: #0f4c96;
+      --blue-dark: #093264;
+      --orange: #f58220;
+      --orange-hover: #df6f12;
+      --dark: #0f172a;
+      --ok: #16a34a;
+      --err: #dc2626;
+      --gold: #FFD54F;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--dark);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .emblem-badge {
+      height: 36px;
+      width: auto;
+      max-width: 96px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 2px 6px;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+
+    .pill, .btn {
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .meta-pill {
+      max-width: 240px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn.orange { background: var(--orange); border-color: transparent; }
+    .btn.orange:hover { background: var(--orange-hover); }
+    .btn.blue { background: var(--blue); border-color: transparent; }
+    .btn.ok { background: var(--ok); border-color: transparent; }
+    .btn.danger { background: #991b1b; border-color: rgba(255,255,255,0.2); }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 84px;
+      height: 8px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--err);
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.progress-fill.stage-red {
+  background: linear-gradient(90deg, #dc2626, #ef4444);
+}
+
+.progress-fill.stage-yellow {
+  background: linear-gradient(90deg, #eab308, #facc15);
+}
+
+.progress-fill.stage-green {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+    .stage.dragging { cursor: grabbing; }
+
+    .track {
+      position: relative;
+      height: 100%;
+      display: flex;
+      will-change: transform;
+    }
+
+    .pano-copy {
+  position: relative;
+  height: 100%;
+  flex: 0 0 auto;
+  width: max-content;
+}
+
+    .pano-copy img {
+      display: block;
+      height: 100%;
+      width: auto;
+      max-width: none;
+      pointer-events: none;
+    }
+
+    .obj-zone {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 6.5%;
+      height: 7%;
+      min-width: 28px;
+      min-height: 24px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .obj-tooltip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 0.8cqh);
+      transform: translateX(-50%) translateY(4px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
+      padding: 0.45cqh 1.2cqh;
+      font-size: clamp(9px, 1.85cqh, 12px);
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+.obj-zone.pair-hover .obj-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hotspot.pair-hover:not(.solved):not(.failed) {
+      transform: translate(-50%, calc(-50% - 1.3cqh));
+      background: radial-gradient(
+        circle,
+        rgba(255, 245, 157, 0.85) 0%,
+        rgba(245, 130, 32, 0.72) 72%
+      );
+      color: #fff;
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 248, 220, 0.65),
+        0 0 0 6px rgba(255, 213, 79, 0.32),
+        0 0 18px 4px rgba(255, 213, 79, 0.85),
+        0 0 38px 10px rgba(255, 152, 0, 0.55);
+    }
+    .obj-zone:hover .obj-tooltip,
+    .obj-zone.touched .obj-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: clamp(28px, 6.2cqh, 46px);
+      height: clamp(28px, 6.2cqh, 46px);
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: transparent;
+      font-weight: 800;
+      font-size: clamp(11px, 2.1cqh, 14px);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hotspot:hover,
+.hotspot:focus-visible {
+  transform: translate(-50%, calc(-50% - 1.3cqh));
+  background: radial-gradient(
+    circle,
+    rgba(255, 245, 157, 0.85) 0%,
+    rgba(245, 130, 32, 0.72) 72%
+  );
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 248, 220, 0.65),
+    0 0 0 6px rgba(255, 213, 79, 0.32),
+    0 0 18px 4px rgba(255, 213, 79, 0.85),
+    0 0 38px 10px rgba(255, 152, 0, 0.55);
+}
+
+.hotspot.solved:hover {
+  background: rgba(22, 163, 74, 0.82);
+  box-shadow:
+    0 0 0 5px rgba(74, 222, 128, 0.28),
+    0 0 18px 4px rgba(74, 222, 128, 0.78),
+    0 0 32px 8px rgba(22, 163, 74, 0.45);
+}
+
+.hotspot.failed:hover {
+  background: rgba(220, 38, 38, 0.82);
+  box-shadow:
+    0 0 0 5px rgba(248, 113, 113, 0.28),
+    0 0 18px 4px rgba(248, 113, 113, 0.78),
+    0 0 32px 8px rgba(220, 38, 38, 0.45);
+}
+
+.hotspot.solved,
+.hotspot.failed {
+  background: rgba(15, 23, 42, 0.88);
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  color: transparent;
+}
+
+.hotspot.solved::after,
+.hotspot.failed::after {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+  pointer-events: none;
+}
+
+    /* Товста зелена галочка */
+    .hotspot.solved::after {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234ade80' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.8l5.2 5.2L19.5 6.5'/%3E%3C/svg%3E");
+    }
+
+    /* Товстий червоний хрестик */
+    .hotspot.failed::after {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f87171' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+    }
+
+    .lock-hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 7.5%;
+      height: 19%;
+      min-width: 72px;
+      min-height: 76px;
+      padding: 1.5cqh;
+      border-radius: 16px;
+      border: 3px solid transparent;
+      background: rgba(255, 152, 0, 0);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8cqh;
+      z-index: 16;
+      transition: transform 0.2s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .lock-hotspot.locked {
+      background: rgba(0, 0, 0, 0.34);
+      border: 2px dashed rgba(255, 213, 79, 0.72);
+    }
+
+    .lock-hotspot.ready {
+      border: 3px solid var(--gold);
+      background: rgba(255, 213, 79, 0.22);
+      animation: glowLock 1.8s infinite ease-in-out;
+    }
+
+    .lock-hotspot.unlocked {
+      background: rgba(46, 125, 50, 0.24);
+      border: 2px solid rgba(165, 214, 167, 0.85);
+    }
+
+    @keyframes glowLock {
+      0%, 100% { box-shadow: 0 0 18px rgba(255, 213, 79, 0.65); }
+      50% { box-shadow: 0 0 38px rgba(255, 152, 0, 1); }
+    }
+
+    .lock-icon {
+      font-size: clamp(0.9rem, 6.2cqh, 5rem);
+      line-height: 1;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+      animation: pulseLock 2.4s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    @keyframes pulseLock {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .door-badge {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.22s ease;
+      background: rgba(7, 41, 99, 0.94);
+      border: 2px solid var(--gold);
+      color: var(--gold);
+      padding: 0.5cqh 1.2cqh;
+      border-radius: 10px;
+      font-size: clamp(9px, 1.8cqh, 13px);
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .lock-hotspot:hover,
+    .lock-hotspot:focus-visible {
+      border-color: var(--gold);
+      background: rgba(255, 152, 0, 0.24);
+      box-shadow: 0 0 26px rgba(255, 213, 79, 0.9), inset 0 0 18px rgba(255, 152, 0, 0.35);
+    }
+
+    .lock-hotspot:hover .door-badge,
+    .lock-hotspot:focus-visible .door-badge {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .door-unlocked-tag {
+      position: absolute;
+      top: 6%;
+      right: 6%;
+      background: #2E7D32;
+      color: #fff;
+      font-size: clamp(8px, 1.5cqh, 11px);
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #a5d6a7;
+      pointer-events: none;
+    }
+
+    .letters-dock {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      max-width: calc(100vw - 16px);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 6px 10px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .letters-title { font-size: 11px; opacity: 0.9; font-weight: 600; }
+    .letters-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+
+    .letter-slot {
+      width: 21px;
+      height: 25px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.08);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--gold);
+    }
+    .letter-slot.filled {
+      background: var(--blue);
+      border-color: #93c5fd;
+      color: #fff;
+    }
+.letter-slot.blocked {
+      background: rgba(148, 163, 184, 0.22);
+      border-color: rgba(148, 163, 184, 0.45);
+      color: #cbd5e1;
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+    .nav-arrows {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 104px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 45;
+      background: var(--blue);
+      color: #fff;
+      border: 2px solid var(--orange);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(2, 6, 23, 0.8);
+      display: none;
+      place-items: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: grid; }
+    #tplModal.open { z-index: 85; }
+
+    .modal {
+      width: min(680px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: #fff;
+      color: #0f172a;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+
+    .modal.xmas-lock {
+      background: linear-gradient(180deg, #0b2d52 0%, #134e4a 100%);
+      color: #fff;
+      border: 3px solid var(--gold);
+    }
+    .modal.xmas-lock h2 { color: var(--gold); }
+    .modal h2 { margin: 0 0 8px; color: var(--blue); font-size: 20px; }
+
+.modal-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .modal-header-row h2 { margin: 0; }
+    .modal-close-x {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .modal-close-x:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+
+    .reg-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .level-tag {
+      display: inline-block;
+      background: #e0ecff;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+.guide-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--orange);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .guide-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--blue-dark);
+      margin: 0 0 8px;
+    }
+    .guide-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #1e293b;
+    }
+
+
+    .field-row { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .field-row label { font-size: 13px; font-weight: 700; color: #1e293b; }
+    .field-row input, .field-row select, .field-row textarea, .task-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: auto; margin: 0; }
+
+    .field-hint {
+      font-size: 12px;
+      color: #475569;
+      font-weight: 600;
+    }
+    .field-hint.warn { color: #b45309; }
+    .field-hint.ok { color: var(--ok); }
+
+    .phrase-boxes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .phrase-box {
+      width: 28px;
+      height: 34px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+      border: 2px solid var(--gold);
+      border-radius: 7px;
+      background: rgba(255,255,255,0.95);
+      color: #0f172a;
+    }
+
+    .lock-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    .status-msg { margin-top: 8px; font-size: 13px; font-weight: 700; min-height: 18px; }
+    .status-msg.ok { color: var(--ok); }
+    .status-msg.err { color: #f87171; }
+    .modal:not(.xmas-lock) .status-msg.err { color: var(--err); }
+
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    .builder-box {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .builder-box-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--blue-dark);
+      margin-bottom: 8px;
+    }
+    .inline-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .formula-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0 8px;
+    }
+    .preview-box {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+      min-height: 42px;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .tpl-cell-active {
+      border-color: var(--orange) !important;
+      box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.2);
+    }
+
+    .teacher-only { display: none !important; }
+    body.teacher-mode .teacher-only { display: inline-flex !important; }
+
+   @media (max-width: 640px) {
+  .nav-arrows {
+    position: static;
+    transform: none;
+    display: block;
+  }
+
+  .nav-arrows .btn,
+  .nav-arrows #leftBtn,
+  .nav-arrows #rightBtn {
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    width: clamp(24px, 7vw, 34px);
+    height: clamp(24px, 7vw, 34px);
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border-radius: 8px;
+    font-size: clamp(12px, 3.6vw, 15px);
+    line-height: 1;
+    display: grid;
+    place-items: center;
+  }
+
+  .nav-arrows #leftBtn {
+    left: 6px;
+    right: auto;
+  }
+
+  .nav-arrows #rightBtn {
+    right: 6px;
+    left: auto;
+  }
+
+  .letters-dock {
+    max-width: calc(100vw - 84px);
+  }
+}
+    
+.pass-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .pass-wrap input {
+      flex: 1;
+    }
+    .pass-toggle-btn {
+      padding: 9px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+.btn.fullscreen-btn {
+  background: rgba(15, 23, 42, 0.42);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(6px);
+}
+.btn.fullscreen-btn:hover {
+  background: rgba(15, 23, 42, 0.68);
+  color: #fff;
+}
+
+.fs-exit-btn {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 95;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(15, 23, 42, 0.38);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  display: none;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+.fs-exit-btn:hover {
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  transform: scale(1.05);
+}
+
+:fullscreen .fs-exit-btn,
+:-webkit-full-screen .fs-exit-btn {
+  display: grid;
+}
+  </style>
+</head>
+<body>
+
+  <audio id="bgMusic" src="1.mp3" loop preload="auto"></audio>
+
+  <div class="topbar">
+    <div class="hud-group">
+      <img src="111.jpg" alt="Етикетка" class="emblem-badge" data-emblem>
+      <div class="pill meta-pill" id="hudMeta">Квест Квадратні рівняння (8 клас)</div>
+      <div class="pill" id="hudTasks">Завдання: 0 / 24</div>
+      <div class="progress-wrap">
+        <span id="hudPercent">0%</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="pill" id="hudScore">Бали: 0</div>
+      <div class="pill" id="hudTimer">Час: 00:00</div>
+    </div>
+    <div class="hud-group">
+      <button class="btn fullscreen-btn" id="fullscreenBtn" type="button">⛶ На весь екран</button>
+      <button class="btn blue" id="soundBtn" type="button">Звук: ВИМК</button>
+      <button class="btn blue teacher-only" id="openBuilderBtn" type="button">Конструктор</button>
+      <button class="btn danger" id="finishEarlyBtn" type="button">Завершити</button>
+    </div>
+  </div>
+  <button class="fs-exit-btn" id="exitFullscreenBtn" type="button" title="Вийти з повноекранного режиму" aria-label="Вийти з повноекранного режиму">✕</button>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="stage" id="stage">
+    <div class="track" id="track"></div>
+  </div>
+
+  <div class="nav-arrows">
+    <button class="btn" id="leftBtn" type="button">←</button>
+    <button class="btn" id="rightBtn" type="button">→</button>
+  </div>
+
+  <div class="letters-dock">
+    <div class="letters-title" id="lettersTitle">Ключова фраза (літери стають на своє місце):</div>
+    <div class="letters-slots" id="lettersSlots"></div>
+  </div>
+
+  <!-- 1. Вхід та інструкція -->
+  <div class="modal-backdrop open" id="regModal">
+    <div class="modal">
+      <div class="reg-header">
+        <img src="111.jpg" alt="Етикетка" class="emblem-badge" data-emblem>
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <h2 id="regQuestTitle" style="margin:0;">Квест</h2>
+          <div id="regQuestTopic" style="font-size:13px;color:#475569;font-weight:600;">Квадратні рівняння (8 клас)</div>
+        </div>
+      </div>
+
+      <div class="guide-box" id="regGuideBox">
+        <div class="guide-title">Інструкція перед проходженням</div>
+        <ol class="guide-list">
+          <li><strong>Як гортати панораму:</strong> тягніть сцену мишкою або пальцем вліво/вправо чи натискайте кнопки <strong>«← Ліворуч»</strong> і <strong>«Праворуч →»</strong>.</li>
+          <li><strong>Як шукати об’єкти та завдання:</strong> наводьте курсор або торкайтеся предметів у хаті, щоб побачити підписи; шукайте пронумеровані точки-хотспоти (1–24), щоб відкрити запитання.</li>
+          <li><strong>Як вписувати відповідь:</strong> введіть число або слово у поле та натисніть <strong>«Перевірити»</strong> (десяткові дроби можна писати через кому або крапку). На кожне завдання є <strong>2 спроби</strong>; не перемикайтеся на інші вкладки під час відповіді, щоб завдання не заблокувалося.</li>
+          <li><strong>Куди вписувати кодове речення для завершення:</strong> за правильні відповіді літери збираються в панелі внизу. Знайдіть двері із замком на панорамі, відкрийте вікно <strong>«Замок виходу»</strong> та впишіть кодову фразу у комірки, потім натисніть <strong>«Відчинити двері»</strong>.</li>
+          <li><strong>Вихід із квесту:</strong> після відкриття замка у вікні результатів натисніть <strong>«Завершити»</strong>. Якщо потрібно вийти достроково — скористайтеся кнопкою <strong>«Завершити»</strong> у верхній панелі.</li>
+        </ol>
+      </div>
+
+      <div class="field-row" id="roleRow">
+        <label for="roleSelect">Роль</label>
+        <select id="roleSelect">
+          <option value="student">Учень</option>
+          <option value="teacher">Учитель (конструктор)</option>
+        </select>
+      </div>
+      <div id="studentFields">
+        <div class="field-row">
+          <label for="regName">Прізвище та ім'я</label>
+          <input id="regName" type="text" autocomplete="off">
+        </div>
+        <div class="field-row">
+          <label for="regClass">Клас</label>
+          <input id="regClass" type="text" autocomplete="off">
+        </div>
+        <label class="checkbox-row" id="guideAckRow">
+          <input id="guideAckCheckbox" type="checkbox">
+          <span>Я ознайомився(-лася) з інструкцією та готовий(-а) розпочати</span>
+        </label>
+      </div>
+      <div id="teacherFields" style="display:none;">
+        <div class="field-row">
+          <label for="teacherPass">Пароль учителя</label>
+          <div class="pass-wrap">
+            <input id="teacherPass" type="password" autocomplete="off">
+            <button class="btn pass-toggle-btn" id="togglePassBtn" type="button">Показати</button>
+          </div>
+        </div>
+      </div>
+      <div class="status-msg err" id="regErr"></div>
+      <div class="modal-actions">
+        <button class="btn orange" id="startBtn" type="button">Увійти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1а. Інструкція під час квесту -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal">
+      <h2>Інструкція до квесту</h2>
+      <div class="guide-box" style="margin-bottom:0;">
+        <ol class="guide-list">
+          <li><strong>Як гортати панораму:</strong> тягніть сцену мишкою або пальцем чи використовуйте кнопки <strong>«← Ліворуч»</strong> і <strong>«Праворуч →»</strong>.</li>
+          <li><strong>Як шукати об’єкти та завдання:</strong> наводьте або торкайтеся об’єктів для підказок; натискайте на пронумеровані точки (1–24) для відкриття завдань.</li>
+          <li><strong>Як вписувати відповідь:</strong> введіть значення (кому або крапку можна використовувати однаково) і натисніть <strong>«Перевірити»</strong>. Є 2 спроби; не залишайте вкладку під час відповіді.</li>
+          <li><strong>Куди вписувати кодове речення для завершення:</strong> натисніть на замок на панорамі та введіть фразу у комірки, потім натисніть <strong>«Відчинити двері»</strong>.</li>
+          <li><strong>Вихід:</strong> кнопка <strong>«Завершити»</strong> у вікні результатів (або достроково у верхній панелі).</li>
+        </ol>
+      </div>
+      <div class="modal-actions">
+        <button class="btn orange" id="closeGuideBtn" type="button">Зрозуміло</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 2. Завдання -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <div class="level-tag" id="taskLevel">Рівень</div>
+      <h2 id="taskTitle">Завдання</h2>
+      <div class="lock-banner" id="taskLockBanner">
+        Завдання заблоковано, оскільки ви переходили на іншу вкладку або вікно.
+      </div>
+      <div id="taskQuestion" style="font-size:16px;line-height:1.5;margin:0 0 12px;"></div>
+      <div id="taskAttemptsInfo" style="font-size:13px;color:#475569;margin-bottom:8px;font-weight:700;"></div>
+      <input id="taskAnswer" class="task-input" type="text" autocomplete="off">
+      <div class="status-msg" id="taskStatus"></div>
+      <div class="modal-actions">
+        <button class="btn orange" id="submitTaskBtn" type="button">Перевірити</button>
+        <button class="btn" id="closeTaskBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Замок виходу -->
+  <div class="modal-backdrop" id="lockModal">
+    <div class="modal xmas-lock">
+      <h2>Святковий замок виходу</h2>
+      <p id="lockPrompt" style="margin:0 0 12px;font-size:13px;">Введіть кодову фразу без пропусків:</p>
+      <div id="lockBoxesContainer"></div>
+      <div class="status-msg" id="lockStatus"></div>
+      <div class="modal-actions">
+        <button class="btn orange" id="checkLockBtn" type="button">Відчинити двері</button>
+        <button class="btn" id="closeLockBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Спрощений конструктор учителя -->
+  <div class="modal-backdrop" id="builderModal">
+    <div class="modal">
+      <h2>Конструктор учителя</h2>
+
+      <div class="builder-box">
+        <div class="builder-box-title">Редагування завдання</div>
+        <div class="field-row">
+          <label for="builderTaskSelect">Номер завдання</label>
+          <select id="builderTaskSelect"></select>
+        </div>
+        <div class="field-row">
+          <label for="builderQ">Текст завдання</label>
+          <textarea id="builderQ" rows="3"></textarea>
+          <div class="formula-toolbar">
+            <button class="btn" type="button" id="tplPowerBtn">⬜ⁿ Степінь</button>
+            <button class="btn" type="button" id="tplFracBtn">⬜/⬜ Дріб</button>
+            <button class="btn" type="button" id="tplSqrtBtn">√⬜ Корінь</button>
+            <button class="btn" type="button" id="tplSubBtn">⬜ₙ Індекс</button>
+            <button class="btn" type="button" id="tplMulBtn">· Множення</button>
+          </div>
+          <div class="field-hint" style="margin-bottom:4px;">Як побачить учень:</div>
+          <div id="builderPreview" class="preview-box"></div>
+        </div>
+        <div class="field-row" style="margin-bottom:0;">
+          <label for="builderAns">Правильні відповіді (через кому)</label>
+          <input id="builderAns" type="text">
+        </div>
+      </div>
+
+      <div class="builder-box">
+        <div class="builder-box-title">Посилання та таблиця результатів</div>
+        <div class="inline-actions">
+          <button class="btn orange" id="createStudentLinkBtn" type="button">Створити посилання для учнів</button>
+          <button class="btn ok" id="addSheetBtn" type="button">Додати таблицю</button>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="justify-content:flex-start;">
+        <button class="btn blue" id="saveTaskEditBtn" type="button">Зберегти завдання</button>
+        <button class="btn" id="cancelBuilderBtn" type="button">Скасувати</button>
+<button class="btn danger" id="resetTasksBtn" type="button">Скинути до стандартних</button>
+      </div>
+      <div class="status-msg ok" id="builderStatus"></div>
+      <div class="modal-actions">
+        <button class="btn orange" id="closeBuilderBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4.1 Конструктор формул у комірках -->
+  <div class="modal-backdrop" id="tplModal">
+    <div class="modal" style="max-width:500px;">
+      <h2 id="tplTitle">Заповніть комірки</h2>
+      <div id="tplFields" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0;"></div>
+      <div class="field-hint" style="margin-bottom:4px;">Вкласти у вибрану комірку:</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;">
+        <button class="btn" type="button" id="subPowBtn">⬜ⁿ Степінь</button>
+        <button class="btn" type="button" id="subSqrtBtn">√⬜ Корінь</button>
+        <button class="btn" type="button" id="subSubBtn">⬜ₙ Індекс</button>
+      </div>
+      <div class="field-hint">Попередній перегляд формули:</div>
+      <div id="tplLivePreview" class="preview-box" style="background:#f1f5f9;font-size:18px;margin-top:4px;"></div>
+      <div class="modal-actions">
+        <button class="btn ok" type="button" id="tplInsertBtn">Вставити в завдання</button>
+        <button class="btn" type="button" id="tplCancelBtn">Скасувати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4а. Посилання для учнів -->
+  <div class="modal-backdrop" id="studentLinkModal">
+    <div class="modal">
+      <h2>Посилання для учнів</h2>
+      <div class="field-row">
+        <label for="studentLinkOutput">Згенероване посилання (відкриває одразу режим учня)</label>
+        <input id="studentLinkOutput" type="text" readonly>
+      </div>
+      <label class="checkbox-row">
+        <input id="includeConfigCheckbox" type="checkbox" checked>
+        <span>Включити поточні завдання та налаштування таблиці в посилання</span>
+      </label>
+      <div class="field-hint" id="studentLinkHint"></div>
+      <div class="status-msg ok" id="studentLinkStatus"></div>
+      <div class="modal-actions">
+        <button class="btn ok" id="copyStudentLinkBtn" type="button">Копіювати</button>
+        <button class="btn" id="closeStudentLinkBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4б. Налаштування Google Таблиці -->
+  <div class="modal-backdrop" id="sheetModal">
+    <div class="modal">
+      <h2>Підключення Google Таблиці</h2>
+      <div class="field-row">
+        <label for="sheetViewInput">Адреса Google Таблиці (для перегляду вчителем)</label>
+        <input id="sheetViewInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/...">
+      </div>
+      <div class="field-row">
+        <label for="appsScriptInput">URL Web App Google Apps Script (для автозапису результатів)</label>
+        <input id="appsScriptInput" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+        <div class="field-hint">
+          Колонки: Дата, Прізвище та ім'я, Клас, Час, Бали, Оцінка.
+        </div>
+      </div>
+      <div class="status-msg ok" id="sheetStatus"></div>
+      <div class="modal-actions">
+        <a class="btn blue" id="openSheetLinkBtn" href="#" target="_blank" rel="noopener" style="display:none;">Відкрити таблицю</a>
+        <button class="btn ok" id="saveSheetBtn" type="button">Зберегти таблицю</button>
+        <button class="btn" id="closeSheetBtn" type="button">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Підсумок -->
+  <div class="modal-backdrop" id="resultModal">
+  <div class="modal">
+    <div class="modal-header-row">
+      <h2>Результат квесту</h2>
+      <button class="modal-close-x" id="closeResultModalBtn" type="button" aria-label="Повернутися до гри" title="Повернутися до гри">×</button>
+    </div>
+    <div id="resultBody" style="font-size:15px;line-height:1.7;"></div>
+    <div class="status-msg" id="resultSheetStatus"></div>
+    <div class="modal-actions">
+      <button class="btn blue" id="restartBtn" type="button">Пройти ще раз</button>
+      <button class="btn danger" id="exitQuestBtn" type="button">Завершити</button>
+    </div>
+  </div>
+</div>
+
+  <script>
+    const STORAGE_KEY='q'+'u'+'e'+'s'+'t'+'_'+'k'+'h'+'a'+'t'+'a'+'_'+'8'+'_'+'s'+'a'+'v'+'e'+'d'+'_'+'v'+'1',SHEET_CFG_KEY='q'+'u'+'e'+'s'+'t'+'_'+'k'+'h'+'a'+'t'+'a'+'_'+'8'+'_'+'s'+'h'+'e'+'e'+'t'+'_'+'c'+'f'+'g'+'_'+'v'+'1',TEACHER_PASS='a'+'d'+'m'+'i'+'n'+'2'+'0'+'2'+'6',DEFAULT_CODE_PHRASE='Д'+'И'+'С'+'К'+'Р'+'И'+'М'+'І'+'Н'+'А'+'Н'+'Т'+'\x20'+'К'+'Л'+'Ю'+'Ч'+'\x20'+'Р'+'І'+'В'+'Н'+'Я'+'Н'+'Н'+'Я',PANORAMA_SRC='3'+'.'+'p'+'n'+'g',EMBLEM_SRC='1'+'1'+'1'+'.'+'j'+'p'+'g';let sheetConfig={'sheetUrl':'','scriptUrl':''};function loadSheetConfig(){try{const S=localStorage['g'+'e'+'t'+'I'+'t'+'e'+'m'](SHEET_CFG_KEY);if(S)sheetConfig={...sheetConfig,...JSON['p'+'a'+'r'+'s'+'e'](S)};}catch(q){}}function saveSheetConfig(){try{localStorage['s'+'e'+'t'+'I'+'t'+'e'+'m'](SHEET_CFG_KEY,JSON['s'+'t'+'r'+'i'+'n'+'g'+'i'+'f'+'y'](sheetConfig));}catch(S){}}loadSheetConfig();function initEmblems(){const S=((()=>{try{return new URL(EMBLEM_SRC,window['l'+'o'+'c'+'a'+'t'+'i'+'o'+'n']['h'+'r'+'e'+'f'])['h'+'r'+'e'+'f'];}catch(q){return EMBLEM_SRC;}})());document['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('i'+'m'+'g'+'['+'d'+'a'+'t'+'a'+'-'+'e'+'m'+'b'+'l'+'e'+'m'+']')['f'+'o'+'r'+'E'+'a'+'c'+'h'](q=>{let L=![];q['d'+'e'+'c'+'o'+'d'+'i'+'n'+'g']='a'+'s'+'y'+'n'+'c',q['r'+'e'+'f'+'e'+'r'+'r'+'e'+'r'+'P'+'o'+'l'+'i'+'c'+'y']='n'+'o'+'-'+'r'+'e'+'f'+'e'+'r'+'r'+'e'+'r',q['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('e'+'r'+'r'+'o'+'r',()=>{if(!L){L=!![];const X=S['i'+'n'+'c'+'l'+'u'+'d'+'e'+'s']('?')?'&':'?';q['s'+'r'+'c']=''['c'+'o'+'n'+'c'+'a'+'t'](S)['c'+'o'+'n'+'c'+'a'+'t'](X,'t'+'g'+'_'+'c'+'b'+'=')['c'+'o'+'n'+'c'+'a'+'t'](Date['n'+'o'+'w']());}else q['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']='n'+'o'+'n'+'e';}),(!q['g'+'e'+'t'+'A'+'t'+'t'+'r'+'i'+'b'+'u'+'t'+'e']('s'+'r'+'c')||q['g'+'e'+'t'+'A'+'t'+'t'+'r'+'i'+'b'+'u'+'t'+'e']('s'+'r'+'c')!==S)&&(q['s'+'r'+'c']=S);});}function cloneData(S){if(typeof structuredClone==='f'+'u'+'n'+'c'+'t'+'i'+'o'+'n')return structuredClone(S);return JSON['p'+'a'+'r'+'s'+'e'](JSON['s'+'t'+'r'+'i'+'n'+'g'+'i'+'f'+'y'](S));}function normalizePhrase(S){return String(S||'')['t'+'o'+'U'+'p'+'p'+'e'+'r'+'C'+'a'+'s'+'e']()['r'+'e'+'p'+'l'+'a'+'c'+'e'](/[^А-Яа-яІіЇїЄєҐґA-Za-z0-9\s]/g,'\x20')['t'+'r'+'i'+'m']()['s'+'p'+'l'+'i'+'t'](/\s+/)['f'+'i'+'l'+'t'+'e'+'r'](Boolean)['j'+'o'+'i'+'n']('\x20');}function phraseToLetters(S){return normalizePhrase(S)['r'+'e'+'p'+'l'+'a'+'c'+'e'](/\s+/g,'')['s'+'p'+'l'+'i'+'t']('');}const DEFAULT_META={'title':'К'+'в'+'е'+'с'+'т','topic':'К'+'в'+'а'+'д'+'р'+'а'+'т'+'н'+'і'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'('+'8'+'\x20'+'к'+'л'+'а'+'с'+')','codePhrase':DEFAULT_CODE_PHRASE};let questMeta={...DEFAULT_META};const MOTIVATIONS=['Н'+'е'+'\x20'+'з'+'у'+'п'+'и'+'н'+'я'+'й'+'с'+'я'+'!'+'\x20'+'К'+'о'+'ж'+'е'+'н'+'\x20'+'р'+'о'+'з'+'в'+'\x27'+'я'+'з'+'а'+'н'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'\x20'+'н'+'а'+'б'+'л'+'и'+'ж'+'а'+'є'+'\x20'+'д'+'о'+'\x20'+'в'+'и'+'х'+'о'+'д'+'у'+'.','Н'+'а'+'в'+'і'+'т'+'ь'+'\x20'+'д'+'и'+'с'+'к'+'р'+'и'+'м'+'і'+'н'+'а'+'н'+'т'+'\x20'+'п'+'і'+'д'+'к'+'а'+'з'+'у'+'є'+':'+'\x20'+'у'+'\x20'+'т'+'е'+'б'+'е'+'\x20'+'в'+'с'+'е'+'\x20'+'в'+'и'+'й'+'д'+'е'+'!','У'+'в'+'а'+'ж'+'н'+'і'+'с'+'т'+'ь'+'\x20'+'—'+'\x20'+'г'+'о'+'л'+'о'+'в'+'н'+'и'+'й'+'\x20'+'к'+'л'+'ю'+'ч'+'\x20'+'д'+'о'+'\x20'+'с'+'к'+'л'+'а'+'д'+'н'+'о'+'ї'+'\x20'+'х'+'а'+'т'+'и'+'.','М'+'а'+'л'+'е'+'н'+'ь'+'к'+'и'+'й'+'\x20'+'к'+'р'+'о'+'к'+'\x20'+'у'+'\x20'+'8'+'\x20'+'к'+'л'+'а'+'с'+'і'+'\x20'+'—'+'\x20'+'в'+'е'+'л'+'и'+'к'+'и'+'й'+'\x20'+'с'+'т'+'р'+'и'+'б'+'о'+'к'+'\x20'+'у'+'\x20'+'в'+'п'+'е'+'в'+'н'+'е'+'н'+'о'+'с'+'т'+'і'+'.','Ш'+'у'+'к'+'а'+'й'+'\x20'+'п'+'і'+'д'+'к'+'а'+'з'+'к'+'и'+'\x20'+'с'+'е'+'р'+'е'+'д'+'\x20'+'п'+'р'+'е'+'д'+'м'+'е'+'т'+'і'+'в'+'\x20'+'—'+'\x20'+'в'+'о'+'н'+'и'+'\x20'+'ч'+'е'+'к'+'а'+'ю'+'т'+'ь'+'\x20'+'н'+'а'+'\x20'+'т'+'е'+'б'+'е'+'.','П'+'о'+'м'+'и'+'л'+'к'+'а'+'\x20'+'—'+'\x20'+'л'+'и'+'ш'+'е'+'\x20'+'п'+'е'+'р'+'е'+'в'+'і'+'р'+'к'+'а'+'\x20'+'г'+'і'+'п'+'о'+'т'+'е'+'з'+'и'+'.'+'\x20'+'С'+'п'+'р'+'о'+'б'+'у'+'й'+'\x20'+'щ'+'е'+'!','Т'+'и'+'\x20'+'в'+'ж'+'е'+'\x20'+'б'+'л'+'и'+'ж'+'ч'+'е'+'\x20'+'д'+'о'+'\x20'+'к'+'о'+'д'+'о'+'в'+'о'+'ї'+'\x20'+'ф'+'р'+'а'+'з'+'и'+','+'\x20'+'н'+'і'+'ж'+'\x20'+'з'+'д'+'а'+'є'+'т'+'ь'+'с'+'я'+'.','С'+'п'+'о'+'к'+'і'+'й'+','+'\x20'+'л'+'о'+'г'+'і'+'к'+'а'+','+'\x20'+'ф'+'о'+'р'+'м'+'у'+'л'+'а'+'\x20'+'В'+'і'+'є'+'т'+'а'+'\x20'+'—'+'\x20'+'і'+'\x20'+'д'+'в'+'е'+'р'+'і'+'\x20'+'в'+'і'+'д'+'ч'+'и'+'н'+'я'+'т'+'ь'+'с'+'я'+'!'],OBJECT_LABELS=[{'x':0x13,'y':71.4,'text':'р'+'я'+'д'+'н'+'о'},{'x':49.1,'y':84.8,'text':'м'+'о'+'т'+'о'+'в'+'и'+'л'+'о'},{'x':17.5,'y':0x5d,'text':'д'+'о'+'р'+'і'+'ж'+'к'+'а'},{'x':76.8,'y':86.3,'text':'і'+'г'+'р'+'а'+'ш'+'к'+'и'+'-'+'ф'+'і'+'г'+'у'+'р'+'и'},{'x':50.1,'y':73.4,'text':'с'+'к'+'а'+'т'+'е'+'р'+'т'+'и'+'н'+'а'},{'x':85.7,'y':81.9,'text':'к'+'о'+'ш'+'и'+'к'+'\x20'+'з'+'\x20'+'н'+'и'+'т'+'к'+'а'+'м'+'и'},{'x':82.2,'y':65.6,'text':'с'+'к'+'р'+'и'+'н'+'я'},{'x':84.6,'y':16.1,'text':'т'+'а'+'р'+'і'+'л'+'ь'},{'x':85.8,'y':27.6,'text':'п'+'о'+'л'+'и'+'ц'+'я'+'\x20'+'з'+'\x20'+'к'+'н'+'и'+'г'+'а'+'м'+'и'},{'x':0x24,'y':62.1,'text':'с'+'о'+'р'+'о'+'ч'+'к'+'а'},{'x':41.5,'y':83.1,'text':'л'+'а'+'в'+'а'},{'x':29.9,'y':30.1,'text':'ц'+'и'+'б'+'у'+'л'+'я'},{'x':6.1,'y':0x44,'text':'в'+'і'+'н'+'и'+'к'},{'x':7.3,'y':35.3,'text':'р'+'о'+'г'+'а'+'ч'},{'x':0x2,'y':0x53,'text':'к'+'о'+'ш'+'и'+'к'+'\x20'+'з'+'\x20'+'я'+'б'+'л'+'у'+'к'+'а'+'м'+'и'},{'x':13.3,'y':62.6,'text':'м'+'і'+'ш'+'а'+'л'+'к'+'а'},{'x':16.3,'y':46.8,'text':'к'+'а'+'з'+'а'+'н'},{'x':22.1,'y':57.4,'text':'п'+'р'+'а'+'с'},{'x':44.1,'y':63.6,'text':'к'+'р'+'у'+'ж'+'к'+'а'},{'x':0x37,'y':48.3,'text':'л'+'а'+'м'+'п'+'а'},{'x':53.1,'y':62.8,'text':'г'+'л'+'е'+'к'},{'x':37.3,'y':14.1,'text':'г'+'л'+'е'+'ч'+'и'+'к'+'и'},{'x':73.8,'y':33.5,'text':'к'+'р'+'е'+'д'+'е'+'н'+'с'},{'x':37.7,'y':41.9,'text':'ш'+'и'+'б'+'к'+'а'},{'x':83.3,'y':54.6,'text':'б'+'р'+'и'+'л'+'ь'},{'x':58.9,'y':0x8,'text':'с'+'в'+'о'+'л'+'о'+'к'},{'x':0x58,'y':54.2,'text':'д'+'і'+'д'+'у'+'х'},{'x':96.4,'y':76.8,'text':'в'+'і'+'д'+'р'+'о'},{'x':0x10,'y':32.9,'text':'п'+'і'+'ч'},{'x':24.1,'y':0x2b,'text':'м'+'и'+'с'+'н'+'и'+'к'},{'x':29.2,'y':0x51,'text':'к'+'і'+'т'},{'x':2.5,'y':28.4,'text':'с'+'в'+'и'+'т'+'к'+'а'},{'x':7.9,'y':16.2,'text':'с'+'у'+'х'+'і'+'\x20'+'т'+'р'+'а'+'в'+'и'},{'x':9.9,'y':83.3,'text':'к'+'о'+'ш'+'и'+'к'+'\x20'+'з'+'\x20'+'д'+'р'+'о'+'в'+'а'+'м'+'и'},{'x':16.6,'y':17.9,'text':'г'+'о'+'р'+'н'+'я'+'т'+'а'},{'x':23.5,'y':0x14,'text':'і'+'к'+'о'+'н'+'а'+'\x20'+'з'+'\x20'+'р'+'у'+'ш'+'н'+'и'+'к'+'а'+'м'+'и'},{'x':28.8,'y':58.3,'text':'п'+'р'+'я'+'д'+'к'+'а'},{'x':57.1,'y':37.3,'text':'р'+'у'+'ш'+'н'+'и'+'к'},{'x':23.2,'y':0x54,'text':'к'+'у'+'р'+'к'+'а'},{'x':49.9,'y':24.8,'text':'г'+'о'+'д'+'и'+'н'+'н'+'и'+'к'},{'x':50.3,'y':0xa,'text':'к'+'о'+'л'+'е'+'с'+'о'+'\x20'+'з'+'\x20'+'с'+'в'+'і'+'т'+'и'+'л'+'ь'+'н'+'и'+'к'+'о'+'м'},{'x':48.2,'y':43.7,'text':'г'+'л'+'е'+'ч'+'и'+'к'+'\x20'+'з'+'\x20'+'с'+'о'+'н'+'я'+'х'+'а'+'м'+'и'},{'x':61.8,'y':64.6,'text':'п'+'а'+'л'+'я'+'н'+'и'+'ц'+'я'},{'x':56.9,'y':80.1,'text':'р'+'у'+'б'+'е'+'л'+'ь'},{'x':65.6,'y':56.4,'text':'г'+'р'+'е'+'б'+'і'+'н'+'ь'},{'x':72.1,'y':69.6,'text':'і'+'г'+'р'+'а'+'ш'+'к'+'а'+'\x20'+'к'+'о'+'н'+'и'+'к'},{'x':78.3,'y':14.1,'text':'б'+'а'+'р'+'а'+'н'+'ч'+'и'+'к'},{'x':71.8,'y':18.4,'text':'к'+'о'+'ш'+'и'+'к'},{'x':80.8,'y':32.9,'text':'ч'+'а'+'с'+'н'+'и'+'к'+'\x20'+'з'+'\x20'+'п'+'е'+'р'+'ц'+'е'+'м'},{'x':40.8,'y':54.3,'text':'б'+'а'+'н'+'д'+'у'+'р'+'а'},{'x':81.4,'y':46.2,'text':'л'+'я'+'л'+'ь'+'к'+'а'+'-'+'м'+'о'+'т'+'а'+'н'+'к'+'а'},{'x':77.8,'y':75.8,'text':'ч'+'о'+'б'+'о'+'т'+'и'}],DEFAULT_TASKS=[{'id':0x1,'level':'П'+'о'+'ч'+'а'+'т'+'к'+'о'+'в'+'и'+'й','x':0x10,'y':0x32,'label':'к'+'а'+'з'+'а'+'н','q':'Я'+'к'+'и'+'й'+'\x20'+'к'+'о'+'е'+'ф'+'і'+'ц'+'і'+'є'+'н'+'т'+'\x20'+'a'+'\x20'+'у'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'і'+'\x20'+'$'+'3'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'5'+'x'+'\x20'+'+'+'\x20'+'2'+'\x20'+'='+'\x20'+'0'+'$'+'?','ans':['3']},{'id':0x2,'level':'П'+'о'+'ч'+'а'+'т'+'к'+'о'+'в'+'и'+'й','x':18.3,'y':33.8,'label':'п'+'і'+'ч','q':'Я'+'к'+'и'+'й'+'\x20'+'к'+'о'+'е'+'ф'+'і'+'ц'+'і'+'є'+'н'+'т'+'\x20'+'b'+'\x20'+'у'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'і'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'+'+'\x20'+'7'+'x'+'\x20'+'-'+'\x20'+'4'+'\x20'+'='+'\x20'+'0'+'$'+'?','ans':['7']},{'id':0x3,'level':'П'+'о'+'ч'+'а'+'т'+'к'+'о'+'в'+'и'+'й','x':32.8,'y':15.5,'label':'г'+'л'+'е'+'ч'+'и'+'к'+'и','q':'Я'+'к'+'и'+'й'+'\x20'+'в'+'і'+'л'+'ь'+'н'+'и'+'й'+'\x20'+'ч'+'л'+'е'+'н'+'\x20'+'c'+'\x20'+'у'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'і'+'\x20'+'$'+'2'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'3'+'x'+'\x20'+'-'+'\x20'+'9'+'\x20'+'='+'\x20'+'0'+'$'+'?','ans':['-'+'9']},{'id':0x4,'level':'П'+'о'+'ч'+'а'+'т'+'к'+'о'+'в'+'и'+'й','x':0x1d,'y':61.9,'label':'п'+'р'+'я'+'д'+'к'+'а','q':'Ч'+'и'+'\x20'+'є'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'$'+'5'+'x'+'^'+'2'+'\x20'+'='+'\x20'+'0'+'$'+'\x20'+'н'+'е'+'п'+'о'+'в'+'н'+'и'+'м'+'\x20'+'к'+'в'+'а'+'д'+'р'+'а'+'т'+'н'+'и'+'м'+'?'+'\x20'+'('+'т'+'а'+'к'+'/'+'н'+'і'+')','ans':['т'+'а'+'к']},{'id':0x5,'level':'П'+'о'+'ч'+'а'+'т'+'к'+'о'+'в'+'и'+'й','x':35.3,'y':0x42,'label':'с'+'о'+'р'+'о'+'ч'+'к'+'а','q':'Р'+'о'+'з'+'в'+'\x27'+'я'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'='+'\x20'+'1'+'6'+'$'+'.'+'\x20'+'В'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'д'+'о'+'д'+'а'+'т'+'н'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'.','ans':['4']},{'id':0x6,'level':'П'+'о'+'ч'+'а'+'т'+'к'+'о'+'в'+'и'+'й','x':55.3,'y':82.6,'label':'р'+'у'+'б'+'е'+'л'+'ь','q':'О'+'б'+'ч'+'и'+'с'+'л'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'^'+'2'+'$'+','+'\x20'+'я'+'к'+'щ'+'о'+'\x20'+'$'+'x'+'\x20'+'='+'\x20'+'-'+'6'+'$'+'.','ans':['3'+'6']},{'id':0x7,'level':'С'+'е'+'р'+'е'+'д'+'н'+'і'+'й','x':0x30,'y':51.8,'label':'г'+'л'+'е'+'ч'+'и'+'к'+'\x20'+'з'+'\x20'+'с'+'о'+'н'+'я'+'х'+'а'+'м'+'и','q':'Р'+'о'+'з'+'в'+'\x27'+'я'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'9'+'x'+'\x20'+'='+'\x20'+'0'+'$'+'.'+'\x20'+'В'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'б'+'і'+'л'+'ь'+'ш'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'.','ans':['9']},{'id':0x8,'level':'С'+'е'+'р'+'е'+'д'+'н'+'і'+'й','x':61.6,'y':67.9,'label':'п'+'а'+'л'+'я'+'н'+'и'+'ц'+'я','q':'Р'+'о'+'з'+'в'+'\x27'+'я'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'2'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'8'+'\x20'+'='+'\x20'+'0'+'$'+'.'+'\x20'+'В'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'м'+'е'+'н'+'ш'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'.','ans':['-'+'2']},{'id':0x9,'level':'С'+'е'+'р'+'е'+'д'+'н'+'і'+'й','x':70.8,'y':74.7,'label':'і'+'г'+'р'+'а'+'ш'+'к'+'а'+'\x20'+'к'+'о'+'н'+'и'+'к','q':'З'+'н'+'а'+'й'+'д'+'і'+'т'+'ь'+'\x20'+'д'+'и'+'с'+'к'+'р'+'и'+'м'+'і'+'н'+'а'+'н'+'т'+'\x20'+'D'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'5'+'x'+'\x20'+'+'+'\x20'+'6'+'\x20'+'='+'\x20'+'0'+'$'+'.','ans':['1']},{'id':0xa,'level':'С'+'е'+'р'+'е'+'д'+'н'+'і'+'й','x':75.5,'y':87.4,'label':'і'+'г'+'р'+'а'+'ш'+'к'+'и'+'-'+'ф'+'і'+'г'+'у'+'р'+'и','q':'З'+'н'+'а'+'й'+'д'+'і'+'т'+'ь'+'\x20'+'д'+'и'+'с'+'к'+'р'+'и'+'м'+'і'+'н'+'а'+'н'+'т'+'\x20'+'D'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'+'+'\x20'+'4'+'x'+'\x20'+'+'+'\x20'+'4'+'\x20'+'='+'\x20'+'0'+'$'+'.','ans':['0']},{'id':0xb,'level':'С'+'е'+'р'+'е'+'д'+'н'+'і'+'й','x':84.7,'y':18.5,'label':'т'+'а'+'р'+'і'+'л'+'ь','q':'С'+'к'+'і'+'л'+'ь'+'к'+'и'+'\x20'+'к'+'о'+'р'+'е'+'н'+'і'+'в'+'\x20'+'м'+'а'+'є'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'+'+'\x20'+'9'+'\x20'+'='+'\x20'+'0'+'$'+'?','ans':['0']},{'id':0xc,'level':'С'+'е'+'р'+'е'+'д'+'н'+'і'+'й','x':85.8,'y':27.7,'label':'п'+'о'+'л'+'и'+'ц'+'я'+'\x20'+'з'+'\x20'+'к'+'н'+'и'+'г'+'а'+'м'+'и','q':'З'+'а'+'\x20'+'т'+'.'+'\x20'+'В'+'і'+'є'+'т'+'а'+'\x20'+'д'+'л'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'7'+'x'+'\x20'+'+'+'\x20'+'1'+'0'+'\x20'+'='+'\x20'+'0'+'$'+'\x20'+'з'+'н'+'а'+'й'+'д'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'_'+'1'+'\x20'+'+'+'\x20'+'x'+'_'+'2'+'$'+'.','ans':['7']},{'id':0xd,'level':'Д'+'о'+'с'+'т'+'а'+'т'+'н'+'і'+'й','x':88.3,'y':58.2,'label':'д'+'і'+'д'+'у'+'х','q':'З'+'а'+'\x20'+'т'+'.'+'\x20'+'В'+'і'+'є'+'т'+'а'+'\x20'+'д'+'л'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'7'+'x'+'\x20'+'+'+'\x20'+'1'+'0'+'\x20'+'='+'\x20'+'0'+'$'+'\x20'+'з'+'н'+'а'+'й'+'д'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'_'+'1'+'\x20'+'\x5c'+'c'+'d'+'o'+'t'+'\x20'+'x'+'_'+'2'+'$'+'.','ans':['1'+'0']},{'id':0xe,'level':'Д'+'о'+'с'+'т'+'а'+'т'+'н'+'і'+'й','x':85.7,'y':87.6,'label':'к'+'о'+'ш'+'и'+'к'+'\x20'+'з'+'\x20'+'н'+'и'+'т'+'к'+'а'+'м'+'и','q':'Р'+'о'+'з'+'в'+'\x27'+'я'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'5'+'x'+'\x20'+'+'+'\x20'+'6'+'\x20'+'='+'\x20'+'0'+'$'+'.'+'\x20'+'В'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'б'+'і'+'л'+'ь'+'ш'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'.','ans':['3']},{'id':0xf,'level':'Д'+'о'+'с'+'т'+'а'+'т'+'н'+'і'+'й','x':9.8,'y':0x54,'label':'к'+'о'+'ш'+'и'+'к'+'\x20'+'з'+'\x20'+'д'+'р'+'о'+'в'+'а'+'м'+'и','q':'Р'+'о'+'з'+'в'+'\x27'+'я'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'+'+'\x20'+'3'+'x'+'\x20'+'-'+'\x20'+'1'+'0'+'\x20'+'='+'\x20'+'0'+'$'+'.'+'\x20'+'В'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'м'+'е'+'н'+'ш'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'.','ans':['-'+'5']},{'id':0x10,'level':'Д'+'о'+'с'+'т'+'а'+'т'+'н'+'і'+'й','x':0x1d,'y':82.9,'label':'к'+'і'+'т','q':'З'+'н'+'а'+'й'+'д'+'і'+'т'+'ь'+'\x20'+'D'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'$'+'2'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'3'+'x'+'\x20'+'-'+'\x20'+'2'+'\x20'+'='+'\x20'+'0'+'$'+'.','ans':['2'+'5']},{'id':0x11,'level':'Д'+'о'+'с'+'т'+'а'+'т'+'н'+'і'+'й','x':2.4,'y':0x1e,'label':'с'+'в'+'и'+'т'+'к'+'а','q':'Р'+'о'+'з'+'в'+'\x27'+'я'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'3'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'1'+'2'+'\x20'+'='+'\x20'+'0'+'$'+'.'+'\x20'+'В'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'д'+'о'+'д'+'а'+'т'+'н'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'.','ans':['2']},{'id':0x12,'level':'Д'+'о'+'с'+'т'+'а'+'т'+'н'+'і'+'й','x':50.2,'y':29.8,'label':'г'+'о'+'д'+'и'+'н'+'н'+'и'+'к','q':'П'+'р'+'и'+'\x20'+'я'+'к'+'о'+'м'+'у'+'\x20'+'д'+'о'+'д'+'а'+'т'+'н'+'о'+'м'+'у'+'\x20'+'b'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'+'+'\x20'+'b'+'x'+'\x20'+'+'+'\x20'+'9'+'\x20'+'='+'\x20'+'0'+'$'+'\x20'+'м'+'а'+'є'+'\x20'+'1'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'?','ans':['6']},{'id':0x13,'level':'В'+'и'+'с'+'о'+'к'+'и'+'й','x':7.7,'y':18.3,'label':'с'+'у'+'х'+'і'+'\x20'+'т'+'р'+'а'+'в'+'и','q':'Р'+'о'+'з'+'в'+'\x27'+'я'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'2'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'5'+'x'+'\x20'+'+'+'\x20'+'2'+'\x20'+'='+'\x20'+'0'+'$'+'.'+'\x20'+'В'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'б'+'і'+'л'+'ь'+'ш'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'.','ans':['2','2'+'.'+'0','2'+','+'0']},{'id':0x14,'level':'В'+'и'+'с'+'о'+'к'+'и'+'й','x':72.8,'y':0x14,'label':'к'+'о'+'ш'+'и'+'к','q':'З'+'н'+'а'+'й'+'д'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'_'+'1'+'^'+'2'+'\x20'+'+'+'\x20'+'x'+'_'+'2'+'^'+'2'+'$'+'\x20'+'д'+'л'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'4'+'x'+'\x20'+'+'+'\x20'+'1'+'\x20'+'='+'\x20'+'0'+'$'+'.','ans':['1'+'4']},{'id':0x15,'level':'В'+'и'+'с'+'о'+'к'+'и'+'й','x':57.9,'y':38.3,'label':'р'+'у'+'ш'+'н'+'и'+'к','q':'З'+'в'+'е'+'д'+'е'+'н'+'е'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'з'+'\x20'+'к'+'о'+'р'+'е'+'н'+'я'+'м'+'и'+'\x20'+'$'+'-'+'3'+'$'+'\x20'+'і'+'\x20'+'$'+'5'+'$'+':'+'\x20'+'в'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'b'+'$'+'.','ans':['-'+'2']},{'id':0x16,'level':'В'+'и'+'с'+'о'+'к'+'и'+'й','x':73.8,'y':37.9,'label':'к'+'р'+'е'+'д'+'е'+'н'+'с','q':'П'+'р'+'и'+'\x20'+'я'+'к'+'о'+'м'+'у'+'\x20'+'c'+'\x20'+'р'+'і'+'в'+'н'+'я'+'н'+'н'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'6'+'x'+'\x20'+'+'+'\x20'+'c'+'\x20'+'='+'\x20'+'0'+'$'+'\x20'+'м'+'а'+'є'+'\x20'+'д'+'в'+'а'+'\x20'+'р'+'і'+'в'+'н'+'і'+'\x20'+'к'+'о'+'р'+'е'+'н'+'і'+'?','ans':['9']},{'id':0x17,'level':'В'+'и'+'с'+'о'+'к'+'и'+'й','x':82.5,'y':0x38,'label':'б'+'р'+'и'+'л'+'ь','q':'Р'+'о'+'з'+'в'+'\x27'+'я'+'ж'+'і'+'т'+'ь'+'\x20'+'$'+'('+'x'+'-'+'1'+')'+'('+'x'+'+'+'4'+')'+'='+'0'+'$'+'.'+'\x20'+'В'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'м'+'е'+'н'+'ш'+'и'+'й'+'\x20'+'к'+'о'+'р'+'і'+'н'+'ь'+'.','ans':['-'+'4']},{'id':0x18,'level':'В'+'и'+'с'+'о'+'к'+'и'+'й','x':96.8,'y':82.8,'label':'в'+'і'+'д'+'р'+'о','q':'О'+'б'+'ч'+'и'+'с'+'л'+'і'+'т'+'ь'+'\x20'+'$'+'x'+'_'+'1'+'^'+'2'+'\x20'+'x'+'_'+'2'+'\x20'+'+'+'\x20'+'x'+'_'+'1'+'\x20'+'x'+'_'+'2'+'^'+'2'+'$'+'\x20'+'д'+'л'+'я'+'\x20'+'$'+'x'+'^'+'2'+'\x20'+'-'+'\x20'+'6'+'x'+'\x20'+'+'+'\x20'+'8'+'\x20'+'='+'\x20'+'0'+'$'+'.','ans':['4'+'8']}],LOCK_POS={'x':94.5,'y':0x31};let TASKS=cloneData(DEFAULT_TASKS);function getCodeLetters(){return phraseToLetters(questMeta['c'+'o'+'d'+'e'+'P'+'h'+'r'+'a'+'s'+'e']);}function applyQuestMeta(){const S=(questMeta['t'+'i'+'t'+'l'+'e']||DEFAULT_META['t'+'i'+'t'+'l'+'e'])['t'+'r'+'i'+'m'](),q=(questMeta['t'+'o'+'p'+'i'+'c']||DEFAULT_META['t'+'o'+'p'+'i'+'c'])['t'+'r'+'i'+'m']();questMeta['c'+'o'+'d'+'e'+'P'+'h'+'r'+'a'+'s'+'e']=normalizePhrase(questMeta['c'+'o'+'d'+'e'+'P'+'h'+'r'+'a'+'s'+'e']||DEFAULT_CODE_PHRASE),document['t'+'i'+'t'+'l'+'e']=q?''['c'+'o'+'n'+'c'+'a'+'t'](S,'\x20'+'—'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](q):S;const L=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'Q'+'u'+'e'+'s'+'t'+'T'+'i'+'t'+'l'+'e'),X=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'Q'+'u'+'e'+'s'+'t'+'T'+'o'+'p'+'i'+'c'),J=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('h'+'u'+'d'+'M'+'e'+'t'+'a');if(L)L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=S;if(X)X['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=q;if(J){const K=q?''['c'+'o'+'n'+'c'+'a'+'t'](S,'\x20'+'•'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](q):S;J['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=K,J['t'+'i'+'t'+'l'+'e']=K;}buildLockBoxesFromPhrase();}function applySharedConfigFromUrl(){try{const S=window['l'+'o'+'c'+'a'+'t'+'i'+'o'+'n']['h'+'a'+'s'+'h']||'',q=S['m'+'a'+'t'+'c'+'h'](/cfg=([^&]+)/);if(!q)return;const L=atob(decodeURIComponent(q[0x1])),X=new Uint8Array(L['l'+'e'+'n'+'g'+'t'+'h']);for(let K=0x0;K<L['l'+'e'+'n'+'g'+'t'+'h'];K++)X[K]=L['c'+'h'+'a'+'r'+'C'+'o'+'d'+'e'+'A'+'t'](K);const J=JSON['p'+'a'+'r'+'s'+'e'](new TextDecoder()['d'+'e'+'c'+'o'+'d'+'e'](X));J['m'+'e'+'t'+'a']&&typeof J['m'+'e'+'t'+'a']==='o'+'b'+'j'+'e'+'c'+'t'&&(questMeta={'title':String(J['m'+'e'+'t'+'a']['t'+'i'+'t'+'l'+'e']||DEFAULT_META['t'+'i'+'t'+'l'+'e']),'topic':String(J['m'+'e'+'t'+'a']['t'+'o'+'p'+'i'+'c']||DEFAULT_META['t'+'o'+'p'+'i'+'c']),'codePhrase':normalizePhrase(J['m'+'e'+'t'+'a']['c'+'o'+'d'+'e'+'P'+'h'+'r'+'a'+'s'+'e']||DEFAULT_CODE_PHRASE)}),Array['i'+'s'+'A'+'r'+'r'+'a'+'y'](J['t'+'a'+'s'+'k'+'s'])&&J['t'+'a'+'s'+'k'+'s']['l'+'e'+'n'+'g'+'t'+'h']&&(TASKS=DEFAULT_TASKS['m'+'a'+'p']((w,n)=>{const f=J['t'+'a'+'s'+'k'+'s'][n];if(!f)return cloneData(w);return{...w,'q':typeof f['q']==='s'+'t'+'r'+'i'+'n'+'g'?f['q']:w['q'],'ans':Array['i'+'s'+'A'+'r'+'r'+'a'+'y'](f['a'+'n'+'s'])&&f['a'+'n'+'s']['l'+'e'+'n'+'g'+'t'+'h']?f['a'+'n'+'s']['m'+'a'+'p'](String):w['a'+'n'+'s']};})),J['s'+'h'+'e'+'e'+'t']&&typeof J['s'+'h'+'e'+'e'+'t']==='o'+'b'+'j'+'e'+'c'+'t'&&(sheetConfig={'sheetUrl':String(J['s'+'h'+'e'+'e'+'t']['s'+'h'+'e'+'e'+'t'+'U'+'r'+'l']||sheetConfig['s'+'h'+'e'+'e'+'t'+'U'+'r'+'l']||''),'scriptUrl':String(J['s'+'h'+'e'+'e'+'t']['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l']||sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l']||'')},saveSheetConfig());}catch(w){}}function loadSavedTasks(){try{const S=localStorage['g'+'e'+'t'+'I'+'t'+'e'+'m'](STORAGE_KEY);if(!S)return;const q=JSON['p'+'a'+'r'+'s'+'e'](S);Array['i'+'s'+'A'+'r'+'r'+'a'+'y'](q['t'+'a'+'s'+'k'+'s'])&&q['t'+'a'+'s'+'k'+'s']['l'+'e'+'n'+'g'+'t'+'h']&&(TASKS=DEFAULT_TASKS['m'+'a'+'p']((L,X)=>{const J=q['t'+'a'+'s'+'k'+'s'][X];if(!J)return cloneData(L);return{...L,'q':typeof J['q']==='s'+'t'+'r'+'i'+'n'+'g'?J['q']:L['q'],'ans':Array['i'+'s'+'A'+'r'+'r'+'a'+'y'](J['a'+'n'+'s'])&&J['a'+'n'+'s']['l'+'e'+'n'+'g'+'t'+'h']?J['a'+'n'+'s']['m'+'a'+'p'](String):L['a'+'n'+'s']};}));}catch(L){}}function saveTasksToStorage(S='З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'з'+'б'+'е'+'р'+'е'+'ж'+'е'+'н'+'о'+'!'){try{localStorage['s'+'e'+'t'+'I'+'t'+'e'+'m'](STORAGE_KEY,JSON['s'+'t'+'r'+'i'+'n'+'g'+'i'+'f'+'y']({'tasks':TASKS}));if(S)showToast(S);}catch(q){showToast('Н'+'е'+'\x20'+'в'+'д'+'а'+'л'+'о'+'с'+'я'+'\x20'+'з'+'б'+'е'+'р'+'е'+'г'+'т'+'и'+'\x20'+'з'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'.');}}loadSavedTasks(),applySharedConfigFromUrl();let role='s'+'t'+'u'+'d'+'e'+'n'+'t',student={'name':'','cls':''},score=0x0,attemptsLeft={},taskState={},lockedTasks={},placedLetters=[],currentTask=null,started=![],finished=![],unlockedExit=![],elapsedSec=0x0,timerId=null;const stage=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'a'+'g'+'e'),track=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'r'+'a'+'c'+'k');let offsetX=0x0,copyWidth=0x0,isDragging=![],dragMoved=![],startX=0x0,startOffset=0x0,emptyClickTimes=[];const bgMusic=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'g'+'M'+'u'+'s'+'i'+'c'),soundBtn=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'o'+'u'+'n'+'d'+'B'+'t'+'n');let soundOn=![];function escapeHtml(S){return String(S)['r'+'e'+'p'+'l'+'a'+'c'+'e'](/&/g,'&'+'a'+'m'+'p'+';')['r'+'e'+'p'+'l'+'a'+'c'+'e'](/</g,'&'+'l'+'t'+';')['r'+'e'+'p'+'l'+'a'+'c'+'e'](/>/g,'&'+'g'+'t'+';')['r'+'e'+'p'+'l'+'a'+'c'+'e'](/"/g,'&'+'q'+'u'+'o'+'t'+';')['r'+'e'+'p'+'l'+'a'+'c'+'e'](/'/g,'&'+'#'+'3'+'9'+';');}function renderMathHtml(S){const q=escapeHtml(S);if(!window['k'+'a'+'t'+'e'+'x'])return q;const L=q['s'+'p'+'l'+'i'+'t']('$'+'$');let X='';for(let J=0x0;J<L['l'+'e'+'n'+'g'+'t'+'h'];J++){if(J%0x2===0x1)try{X+=katex['r'+'e'+'n'+'d'+'e'+'r'+'T'+'o'+'S'+'t'+'r'+'i'+'n'+'g'](L[J],{'displayMode':!![],'throwOnError':![]});}catch(K){X+=L[J];}else{const w=L[J]['s'+'p'+'l'+'i'+'t']('$');for(let n=0x0;n<w['l'+'e'+'n'+'g'+'t'+'h'];n++){if(n%0x2===0x1)try{X+=katex['r'+'e'+'n'+'d'+'e'+'r'+'T'+'o'+'S'+'t'+'r'+'i'+'n'+'g'](w[n],{'displayMode':![],'throwOnError':![]});}catch(f){X+=w[n];}else X+=w[n];}}}return X;}function syncLettersSlotsLength(){const S=Math['m'+'a'+'x'](0x1,getCodeLetters()['l'+'e'+'n'+'g'+'t'+'h']||TASKS['l'+'e'+'n'+'g'+'t'+'h']),q=Array(S)['f'+'i'+'l'+'l']('');for(let L=0x0;L<Math['m'+'i'+'n'](placedLetters['l'+'e'+'n'+'g'+'t'+'h'],S);L++)q[L]=placedLetters[L];placedLetters=q;}function initState(){score=0x0,attemptsLeft={},taskState={},lockedTasks={},placedLetters=Array(Math['m'+'a'+'x'](0x1,getCodeLetters()['l'+'e'+'n'+'g'+'t'+'h']||TASKS['l'+'e'+'n'+'g'+'t'+'h']))['f'+'i'+'l'+'l'](''),finished=![],unlockedExit=![],elapsedSec=0x0,TASKS['f'+'o'+'r'+'E'+'a'+'c'+'h'](S=>{attemptsLeft[S['i'+'d']]=0x2;}),renderLetters(),updateHud();}function formatTime(S){const q=String(Math['f'+'l'+'o'+'o'+'r'](S/0x3c))['p'+'a'+'d'+'S'+'t'+'a'+'r'+'t'](0x2,'0'),L=String(S%0x3c)['p'+'a'+'d'+'S'+'t'+'a'+'r'+'t'](0x2,'0');return''['c'+'o'+'n'+'c'+'a'+'t'](q,':')['c'+'o'+'n'+'c'+'a'+'t'](L);}function updateHud(){const S=Object['k'+'e'+'y'+'s'](taskState)['l'+'e'+'n'+'g'+'t'+'h'],q=TASKS['l'+'e'+'n'+'g'+'t'+'h'],L=q?Math['r'+'o'+'u'+'n'+'d'](S/q*0x64):0x0,X=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('p'+'r'+'o'+'g'+'r'+'e'+'s'+'s'+'F'+'i'+'l'+'l');document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('h'+'u'+'d'+'T'+'a'+'s'+'k'+'s')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+':'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](S,'\x20'+'/'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](q),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('h'+'u'+'d'+'P'+'e'+'r'+'c'+'e'+'n'+'t')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=''['c'+'o'+'n'+'c'+'a'+'t'](L,'%'),X['s'+'t'+'y'+'l'+'e']['w'+'i'+'d'+'t'+'h']=''['c'+'o'+'n'+'c'+'a'+'t'](L,'%'),X['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('s'+'t'+'a'+'g'+'e'+'-'+'r'+'e'+'d','s'+'t'+'a'+'g'+'e'+'-'+'y'+'e'+'l'+'l'+'o'+'w','s'+'t'+'a'+'g'+'e'+'-'+'g'+'r'+'e'+'e'+'n');if(L===0x0)X['s'+'t'+'y'+'l'+'e']['b'+'a'+'c'+'k'+'g'+'r'+'o'+'u'+'n'+'d']='t'+'r'+'a'+'n'+'s'+'p'+'a'+'r'+'e'+'n'+'t';else{if(L<=0x1e)X['s'+'t'+'y'+'l'+'e']['b'+'a'+'c'+'k'+'g'+'r'+'o'+'u'+'n'+'d']='',X['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('s'+'t'+'a'+'g'+'e'+'-'+'r'+'e'+'d');else L<=0x3c?(X['s'+'t'+'y'+'l'+'e']['b'+'a'+'c'+'k'+'g'+'r'+'o'+'u'+'n'+'d']='',X['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('s'+'t'+'a'+'g'+'e'+'-'+'y'+'e'+'l'+'l'+'o'+'w')):(X['s'+'t'+'y'+'l'+'e']['b'+'a'+'c'+'k'+'g'+'r'+'o'+'u'+'n'+'d']='',X['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('s'+'t'+'a'+'g'+'e'+'-'+'g'+'r'+'e'+'e'+'n'));}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('h'+'u'+'d'+'S'+'c'+'o'+'r'+'e')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('Б'+'а'+'л'+'и'+':'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](score),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('h'+'u'+'d'+'T'+'i'+'m'+'e'+'r')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('Ч'+'а'+'с'+':'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](formatTime(elapsedSec));}function renderLetters(){syncLettersSlotsLength();const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'e'+'t'+'t'+'e'+'r'+'s'+'S'+'l'+'o'+'t'+'s'),q=getCodeLetters();document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'e'+'t'+'t'+'e'+'r'+'s'+'T'+'i'+'t'+'l'+'e')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('К'+'л'+'ю'+'ч'+'о'+'в'+'а'+'\x20'+'ф'+'р'+'а'+'з'+'а'+'\x20'+'(')['c'+'o'+'n'+'c'+'a'+'t'](q['l'+'e'+'n'+'g'+'t'+'h'],'\x20'+'л'+'і'+'т'+'е'+'р'+','+'\x20'+'з'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+':'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](TASKS['l'+'e'+'n'+'g'+'t'+'h'],')'+':'),S['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']='';for(let L=0x0;L<placedLetters['l'+'e'+'n'+'g'+'t'+'h'];L++){const X=TASKS[L],J=X&&taskState[X['i'+'d']]==='f'+'a'+'i'+'l'+'e'+'d',K=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('d'+'i'+'v');K['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='l'+'e'+'t'+'t'+'e'+'r'+'-'+'s'+'l'+'o'+'t'+(placedLetters[L]?'\x20'+'f'+'i'+'l'+'l'+'e'+'d':'')+(J?'\x20'+'b'+'l'+'o'+'c'+'k'+'e'+'d':''),K['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=placedLetters[L]||(J?'✕':'');if(J)K['t'+'i'+'t'+'l'+'e']=('З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'№')['c'+'o'+'n'+'c'+'a'+'t'](X['i'+'d'],':'+'\x20'+'с'+'п'+'р'+'о'+'б'+'и'+'\x20'+'в'+'и'+'ч'+'е'+'р'+'п'+'а'+'н'+'о');S['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](K);}}function showToast(S){const q=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'o'+'a'+'s'+'t');q['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=S,q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('s'+'h'+'o'+'w'),clearTimeout(showToast['_'+'t']),showToast['_'+'t']=setTimeout(()=>q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('s'+'h'+'o'+'w'),0xc80);}function normalizeOffset(){if(!copyWidth)return;offsetX=(offsetX%copyWidth+copyWidth)%copyWidth,track['s'+'t'+'y'+'l'+'e']['t'+'r'+'a'+'n'+'s'+'f'+'o'+'r'+'m']=('t'+'r'+'a'+'n'+'s'+'l'+'a'+'t'+'e'+'3'+'d'+'(')['c'+'o'+'n'+'c'+'a'+'t'](-offsetX,'p'+'x'+','+'\x20'+'0'+','+'\x20'+'0'+')');}function refreshLockButtons(){const S=TASKS['l'+'e'+'n'+'g'+'t'+'h']>0x0&&Object['k'+'e'+'y'+'s'](taskState)['l'+'e'+'n'+'g'+'t'+'h']>=TASKS['l'+'e'+'n'+'g'+'t'+'h'];document['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('.'+'l'+'o'+'c'+'k'+'-'+'h'+'o'+'t'+'s'+'p'+'o'+'t')['f'+'o'+'r'+'E'+'a'+'c'+'h'](q=>{q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('l'+'o'+'c'+'k'+'e'+'d','r'+'e'+'a'+'d'+'y','u'+'n'+'l'+'o'+'c'+'k'+'e'+'d');if(unlockedExit)q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('u'+'n'+'l'+'o'+'c'+'k'+'e'+'d'),q['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']='\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'p'+'a'+'n'+'\x20'+'c'+'l'+'a'+'s'+'s'+'='+'\x22'+'d'+'o'+'o'+'r'+'-'+'u'+'n'+'l'+'o'+'c'+'k'+'e'+'d'+'-'+'t'+'a'+'g'+'\x22'+'>'+'✓'+'\x20'+'В'+'і'+'д'+'ч'+'и'+'н'+'е'+'н'+'о'+'<'+'/'+'s'+'p'+'a'+'n'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'p'+'a'+'n'+'\x20'+'c'+'l'+'a'+'s'+'s'+'='+'\x22'+'l'+'o'+'c'+'k'+'-'+'i'+'c'+'o'+'n'+'\x22'+'>'+'🔓'+'<'+'/'+'s'+'p'+'a'+'n'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'p'+'a'+'n'+'\x20'+'c'+'l'+'a'+'s'+'s'+'='+'\x22'+'d'+'o'+'o'+'r'+'-'+'b'+'a'+'d'+'g'+'e'+'\x22'+'>'+'Д'+'в'+'е'+'р'+'і'+'\x20'+'в'+'і'+'д'+'ч'+'и'+'н'+'е'+'н'+'о'+'<'+'/'+'s'+'p'+'a'+'n'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20';else S?(q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('r'+'e'+'a'+'d'+'y'),q['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']='\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'p'+'a'+'n'+'\x20'+'c'+'l'+'a'+'s'+'s'+'='+'\x22'+'l'+'o'+'c'+'k'+'-'+'i'+'c'+'o'+'n'+'\x22'+'>'+'🔓'+'<'+'/'+'s'+'p'+'a'+'n'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'p'+'a'+'n'+'\x20'+'c'+'l'+'a'+'s'+'s'+'='+'\x22'+'d'+'o'+'o'+'r'+'-'+'b'+'a'+'d'+'g'+'e'+'\x22'+'>'+'В'+'і'+'д'+'ч'+'и'+'н'+'и'+'т'+'и'+'\x20'+'з'+'а'+'м'+'о'+'к'+'<'+'/'+'s'+'p'+'a'+'n'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'):(q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('l'+'o'+'c'+'k'+'e'+'d'),q['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']='\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'p'+'a'+'n'+'\x20'+'c'+'l'+'a'+'s'+'s'+'='+'\x22'+'l'+'o'+'c'+'k'+'-'+'i'+'c'+'o'+'n'+'\x22'+'>'+'🔒'+'<'+'/'+'s'+'p'+'a'+'n'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'p'+'a'+'n'+'\x20'+'c'+'l'+'a'+'s'+'s'+'='+'\x22'+'d'+'o'+'o'+'r'+'-'+'b'+'a'+'d'+'g'+'e'+'\x22'+'>'+'З'+'а'+'м'+'о'+'к'+'\x20'+'в'+'и'+'х'+'о'+'д'+'у'+'<'+'/'+'s'+'p'+'a'+'n'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20');});}function syncPanoWidth(){const S=track['f'+'i'+'r'+'s'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'C'+'h'+'i'+'l'+'d'];if(!S)return;const q=S['g'+'e'+'t'+'B'+'o'+'u'+'n'+'d'+'i'+'n'+'g'+'C'+'l'+'i'+'e'+'n'+'t'+'R'+'e'+'c'+'t']()['w'+'i'+'d'+'t'+'h'];q>0x0&&(copyWidth=q,normalizeOffset());}function buildTrack(S){track['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']='';for(let q=0x0;q<0x3;q++){const L=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('d'+'i'+'v');L['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='p'+'a'+'n'+'o'+'-'+'c'+'o'+'p'+'y';const X=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('i'+'m'+'g');X['a'+'l'+'t']=questMeta['t'+'i'+'t'+'l'+'e']||'У'+'к'+'р'+'а'+'ї'+'н'+'с'+'ь'+'к'+'а'+'\x20'+'х'+'а'+'т'+'а',X['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('l'+'o'+'a'+'d',()=>{requestAnimationFrame(syncPanoWidth);}),X['s'+'r'+'c']=S;X['c'+'o'+'m'+'p'+'l'+'e'+'t'+'e']&&requestAnimationFrame(syncPanoWidth);L['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](X);const J={},K={};TASKS['f'+'o'+'r'+'E'+'a'+'c'+'h'](n=>{if(n['l'+'a'+'b'+'e'+'l']&&!K[n['l'+'a'+'b'+'e'+'l']])K[n['l'+'a'+'b'+'e'+'l']]=n;}),OBJECT_LABELS['f'+'o'+'r'+'E'+'a'+'c'+'h'](n=>{const f=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('b'+'u'+'t'+'t'+'o'+'n');f['t'+'y'+'p'+'e']='b'+'u'+'t'+'t'+'o'+'n',f['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='o'+'b'+'j'+'-'+'z'+'o'+'n'+'e',f['s'+'t'+'y'+'l'+'e']['l'+'e'+'f'+'t']=''['c'+'o'+'n'+'c'+'a'+'t'](n['x'],'%'),f['s'+'t'+'y'+'l'+'e']['t'+'o'+'p']=''['c'+'o'+'n'+'c'+'a'+'t'](n['y'],'%');const m=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('s'+'p'+'a'+'n');m['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='o'+'b'+'j'+'-'+'t'+'o'+'o'+'l'+'t'+'i'+'p',m['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=n['t'+'e'+'x'+'t'],f['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](m),f['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'d'+'o'+'w'+'n',j=>{j['s'+'t'+'o'+'p'+'P'+'r'+'o'+'p'+'a'+'g'+'a'+'t'+'i'+'o'+'n'](),document['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('.'+'o'+'b'+'j'+'-'+'z'+'o'+'n'+'e'+'.'+'t'+'o'+'u'+'c'+'h'+'e'+'d')['f'+'o'+'r'+'E'+'a'+'c'+'h'](o=>o['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('t'+'o'+'u'+'c'+'h'+'e'+'d')),f['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('t'+'o'+'u'+'c'+'h'+'e'+'d');});if(!J[n['t'+'e'+'x'+'t']])J[n['t'+'e'+'x'+'t']]=[];J[n['t'+'e'+'x'+'t']]['p'+'u'+'s'+'h'](f),L['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](f);}),TASKS['f'+'o'+'r'+'E'+'a'+'c'+'h'](n=>{const f=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('b'+'u'+'t'+'t'+'o'+'n');f['t'+'y'+'p'+'e']='b'+'u'+'t'+'t'+'o'+'n',f['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='h'+'o'+'t'+'s'+'p'+'o'+'t'+(taskState[n['i'+'d']]?'\x20'['c'+'o'+'n'+'c'+'a'+'t'](taskState[n['i'+'d']]):''),f['d'+'a'+'t'+'a'+'s'+'e'+'t']['t'+'a'+'s'+'k'+'I'+'d']=n['i'+'d'],f['s'+'t'+'y'+'l'+'e']['l'+'e'+'f'+'t']=''['c'+'o'+'n'+'c'+'a'+'t'](n['x'],'%'),f['s'+'t'+'y'+'l'+'e']['t'+'o'+'p']=''['c'+'o'+'n'+'c'+'a'+'t'](n['y'],'%'),f['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=n['i'+'d'];const m=n['l'+'a'+'b'+'e'+'l']?J[n['l'+'a'+'b'+'e'+'l']]||[]:[],j=o=>{f['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['t'+'o'+'g'+'g'+'l'+'e']('p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r',o),m['f'+'o'+'r'+'E'+'a'+'c'+'h'](k=>k['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['t'+'o'+'g'+'g'+'l'+'e']('p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r',o));};f['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'e'+'n'+'t'+'e'+'r',()=>j(!![])),f['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'l'+'e'+'a'+'v'+'e',()=>j(![])),m['f'+'o'+'r'+'E'+'a'+'c'+'h'](o=>{o['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'e'+'n'+'t'+'e'+'r',()=>j(!![])),o['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'l'+'e'+'a'+'v'+'e',()=>j(![])),o['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',k=>{if(!started||finished)return;k['s'+'t'+'o'+'p'+'P'+'r'+'o'+'p'+'a'+'g'+'a'+'t'+'i'+'o'+'n'](),j(!![]),openTask(n);});}),f['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',o=>{o['s'+'t'+'o'+'p'+'P'+'r'+'o'+'p'+'a'+'g'+'a'+'t'+'i'+'o'+'n']();if(!started||finished)return;openTask(n);}),L['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](f);}),Object['e'+'n'+'t'+'r'+'i'+'e'+'s'](J)['f'+'o'+'r'+'E'+'a'+'c'+'h'](([n,f])=>{const m=K[n];if(!m)return;const j=L['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'](('.'+'h'+'o'+'t'+'s'+'p'+'o'+'t'+'['+'d'+'a'+'t'+'a'+'-'+'t'+'a'+'s'+'k'+'-'+'i'+'d'+'='+'\x22')['c'+'o'+'n'+'c'+'a'+'t'](m['i'+'d'],'\x22'+']'));if(!j)return;f['f'+'o'+'r'+'E'+'a'+'c'+'h'](o=>{o['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'e'+'n'+'t'+'e'+'r',()=>{j['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r'),o['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r');}),o['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'l'+'e'+'a'+'v'+'e',()=>{j['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r'),o['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r');});});});const w=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('b'+'u'+'t'+'t'+'o'+'n');w['t'+'y'+'p'+'e']='b'+'u'+'t'+'t'+'o'+'n',w['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='l'+'o'+'c'+'k'+'-'+'h'+'o'+'t'+'s'+'p'+'o'+'t',w['s'+'t'+'y'+'l'+'e']['l'+'e'+'f'+'t']=''['c'+'o'+'n'+'c'+'a'+'t'](LOCK_POS['x'],'%'),w['s'+'t'+'y'+'l'+'e']['t'+'o'+'p']=''['c'+'o'+'n'+'c'+'a'+'t'](LOCK_POS['y'],'%'),w['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',n=>{n['s'+'t'+'o'+'p'+'P'+'r'+'o'+'p'+'a'+'g'+'a'+'t'+'i'+'o'+'n']();if(!started||finished)return;openLockModal();}),L['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](w),track['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](L);}refreshLockButtons(),requestAnimationFrame(syncPanoWidth);}function refreshHotspotStyles(){TASKS['f'+'o'+'r'+'E'+'a'+'c'+'h'](S=>{document['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l'](('.'+'h'+'o'+'t'+'s'+'p'+'o'+'t'+'['+'d'+'a'+'t'+'a'+'-'+'t'+'a'+'s'+'k'+'-'+'i'+'d'+'='+'\x22')['c'+'o'+'n'+'c'+'a'+'t'](S['i'+'d'],'\x22'+']'))['f'+'o'+'r'+'E'+'a'+'c'+'h'](q=>{q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('s'+'o'+'l'+'v'+'e'+'d','f'+'a'+'i'+'l'+'e'+'d');if(taskState[S['i'+'d']])q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d'](taskState[S['i'+'d']]);});}),refreshLockButtons();}function openTask(S){currentTask=S,document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'L'+'e'+'v'+'e'+'l')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=''['c'+'o'+'n'+'c'+'a'+'t'](S['l'+'e'+'v'+'e'+'l'],'\x20'+'р'+'і'+'в'+'е'+'н'+'ь'),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'T'+'i'+'t'+'l'+'e')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'№')['c'+'o'+'n'+'c'+'a'+'t'](S['i'+'d']),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'Q'+'u'+'e'+'s'+'t'+'i'+'o'+'n')['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']=renderMathHtml(S['q']),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'n'+'s'+'w'+'e'+'r')['v'+'a'+'l'+'u'+'e']='',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'S'+'t'+'a'+'t'+'u'+'s')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'S'+'t'+'a'+'t'+'u'+'s')['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g';const q=!!lockedTasks[S['i'+'d']],L=!!taskState[S['i'+'d']];document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'L'+'o'+'c'+'k'+'B'+'a'+'n'+'n'+'e'+'r')['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']=q?'b'+'l'+'o'+'c'+'k':'n'+'o'+'n'+'e',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'t'+'t'+'e'+'m'+'p'+'t'+'s'+'I'+'n'+'f'+'o')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=L?('З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'в'+'ж'+'е'+'\x20'+'з'+'а'+'в'+'е'+'р'+'ш'+'е'+'н'+'о'+'\x20'+'(')['c'+'o'+'n'+'c'+'a'+'t'](taskState[S['i'+'d']]==='s'+'o'+'l'+'v'+'e'+'d'?'з'+'а'+'р'+'а'+'х'+'о'+'в'+'а'+'н'+'о':'с'+'п'+'р'+'о'+'б'+'и'+'\x20'+'в'+'и'+'ч'+'е'+'р'+'п'+'а'+'н'+'о',')'+'.'):('З'+'а'+'л'+'и'+'ш'+'и'+'л'+'о'+'с'+'ь'+'\x20'+'с'+'п'+'р'+'о'+'б'+':'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](attemptsLeft[S['i'+'d']]??0x2);const X=q||L||(attemptsLeft[S['i'+'d']]??0x2)<=0x0;document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'n'+'s'+'w'+'e'+'r')['d'+'i'+'s'+'a'+'b'+'l'+'e'+'d']=X,document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'u'+'b'+'m'+'i'+'t'+'T'+'a'+'s'+'k'+'B'+'t'+'n')['d'+'i'+'s'+'a'+'b'+'l'+'e'+'d']=X,document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n');}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'u'+'b'+'m'+'i'+'t'+'T'+'a'+'s'+'k'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{if(!currentTask||lockedTasks[currentTask['i'+'d']]||taskState[currentTask['i'+'d']])return;const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'n'+'s'+'w'+'e'+'r')['v'+'a'+'l'+'u'+'e']['t'+'r'+'i'+'m']()['t'+'o'+'L'+'o'+'w'+'e'+'r'+'C'+'a'+'s'+'e']()['r'+'e'+'p'+'l'+'a'+'c'+'e'](',','.'),q=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'S'+'t'+'a'+'t'+'u'+'s'),L=currentTask['a'+'n'+'s']['s'+'o'+'m'+'e'](X=>X['r'+'e'+'p'+'l'+'a'+'c'+'e'](',','.')['t'+'o'+'L'+'o'+'w'+'e'+'r'+'C'+'a'+'s'+'e']()===S);if(L){taskState[currentTask['i'+'d']]='s'+'o'+'l'+'v'+'e'+'d',score+=0x1;const X=getCodeLetters(),J=TASKS['f'+'i'+'n'+'d'+'I'+'n'+'d'+'e'+'x'](n=>n['i'+'d']===currentTask['i'+'d']),K=J>=0x0?J:currentTask['i'+'d']-0x1,w=X[K]||'';syncLettersSlotsLength();if(K>=0x0&&K<placedLetters['l'+'e'+'n'+'g'+'t'+'h'])placedLetters[K]=w;renderLetters(),refreshHotspotStyles(),updateHud(),q['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=w?('П'+'р'+'а'+'в'+'и'+'л'+'ь'+'н'+'о'+'!'+'\x20'+'+'+'1'+'\x20'+'б'+'а'+'л'+'\x20'+'і'+'\x20'+'л'+'і'+'т'+'е'+'р'+'а'+'\x20'+'«')['c'+'o'+'n'+'c'+'a'+'t'](w,'»'+'.'):'П'+'р'+'а'+'в'+'и'+'л'+'ь'+'н'+'о'+'!'+'\x20'+'+'+'1'+'\x20'+'б'+'а'+'л'+'.',q['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'o'+'k',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'n'+'s'+'w'+'e'+'r')['d'+'i'+'s'+'a'+'b'+'l'+'e'+'d']=!![],document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'u'+'b'+'m'+'i'+'t'+'T'+'a'+'s'+'k'+'B'+'t'+'n')['d'+'i'+'s'+'a'+'b'+'l'+'e'+'d']=!![];}else attemptsLeft[currentTask['i'+'d']]=(attemptsLeft[currentTask['i'+'d']]??0x2)-0x1,attemptsLeft[currentTask['i'+'d']]<=0x0?(taskState[currentTask['i'+'d']]='f'+'a'+'i'+'l'+'e'+'d',refreshHotspotStyles(),renderLetters(),updateHud(),q['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='С'+'п'+'р'+'о'+'б'+'и'+'\x20'+'в'+'и'+'ч'+'е'+'р'+'п'+'а'+'н'+'о'+'.',q['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'e'+'r'+'r',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'n'+'s'+'w'+'e'+'r')['d'+'i'+'s'+'a'+'b'+'l'+'e'+'d']=!![],document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'u'+'b'+'m'+'i'+'t'+'T'+'a'+'s'+'k'+'B'+'t'+'n')['d'+'i'+'s'+'a'+'b'+'l'+'e'+'d']=!![]):(document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'t'+'t'+'e'+'m'+'p'+'t'+'s'+'I'+'n'+'f'+'o')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('З'+'а'+'л'+'и'+'ш'+'и'+'л'+'о'+'с'+'ь'+'\x20'+'с'+'п'+'р'+'о'+'б'+':'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](attemptsLeft[currentTask['i'+'d']]),q['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='Н'+'е'+'п'+'р'+'а'+'в'+'и'+'л'+'ь'+'н'+'о'+'.'+'\x20'+'С'+'п'+'р'+'о'+'б'+'у'+'й'+'т'+'е'+'\x20'+'щ'+'е'+'\x20'+'р'+'а'+'з'+'.',q['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'e'+'r'+'r');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'l'+'o'+'s'+'e'+'T'+'a'+'s'+'k'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{currentTask=null,document['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('.'+'o'+'b'+'j'+'-'+'z'+'o'+'n'+'e'+'.'+'t'+'o'+'u'+'c'+'h'+'e'+'d'+','+'\x20'+'.'+'o'+'b'+'j'+'-'+'z'+'o'+'n'+'e'+'.'+'p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r'+','+'\x20'+'.'+'h'+'o'+'t'+'s'+'p'+'o'+'t'+'.'+'p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r')['f'+'o'+'r'+'E'+'a'+'c'+'h'](S=>S['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('t'+'o'+'u'+'c'+'h'+'e'+'d','p'+'a'+'i'+'r'+'-'+'h'+'o'+'v'+'e'+'r')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n');});function lockActiveTaskIfOpen(){if(!started||finished)return;if(currentTask&&document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['c'+'o'+'n'+'t'+'a'+'i'+'n'+'s']('o'+'p'+'e'+'n')&&!taskState[currentTask['i'+'d']]){const S=currentTask['i'+'d'];lockedTasks[S]=!![],attemptsLeft[S]=0x0,taskState[S]='f'+'a'+'i'+'l'+'e'+'d',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'L'+'o'+'c'+'k'+'B'+'a'+'n'+'n'+'e'+'r')['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']='b'+'l'+'o'+'c'+'k',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'t'+'t'+'e'+'m'+'p'+'t'+'s'+'I'+'n'+'f'+'o')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'в'+'ж'+'е'+'\x20'+'з'+'а'+'в'+'е'+'р'+'ш'+'е'+'н'+'о'+'\x20'+'('+'с'+'п'+'р'+'о'+'б'+'и'+'\x20'+'в'+'и'+'ч'+'е'+'р'+'п'+'а'+'н'+'о'+')'+'.',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'a'+'s'+'k'+'A'+'n'+'s'+'w'+'e'+'r')['d'+'i'+'s'+'a'+'b'+'l'+'e'+'d']=!![],document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'u'+'b'+'m'+'i'+'t'+'T'+'a'+'s'+'k'+'B'+'t'+'n')['d'+'i'+'s'+'a'+'b'+'l'+'e'+'d']=!![],refreshHotspotStyles(),renderLetters(),updateHud();}}document['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('v'+'i'+'s'+'i'+'b'+'i'+'l'+'i'+'t'+'y'+'c'+'h'+'a'+'n'+'g'+'e',()=>{if(document['h'+'i'+'d'+'d'+'e'+'n'])lockActiveTaskIfOpen();}),window['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('b'+'l'+'u'+'r',lockActiveTaskIfOpen);let allPhraseBoxes=[];function buildLockBoxesFromPhrase(){const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'o'+'c'+'k'+'B'+'o'+'x'+'e'+'s'+'C'+'o'+'n'+'t'+'a'+'i'+'n'+'e'+'r'),q=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'o'+'c'+'k'+'P'+'r'+'o'+'m'+'p'+'t');if(!S)return;const L=normalizePhrase(questMeta['c'+'o'+'d'+'e'+'P'+'h'+'r'+'a'+'s'+'e']||DEFAULT_CODE_PHRASE),X=L['s'+'p'+'l'+'i'+'t'](/\s+/)['f'+'i'+'l'+'t'+'e'+'r'](Boolean),J=phraseToLetters(L)['l'+'e'+'n'+'g'+'t'+'h'];if(q)q['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('В'+'в'+'е'+'д'+'і'+'т'+'ь'+'\x20'+'к'+'о'+'д'+'о'+'в'+'у'+'\x20'+'ф'+'р'+'а'+'з'+'у'+'\x20'+'з'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](J,'\x20'+'л'+'і'+'т'+'е'+'р'+'\x20'+'б'+'е'+'з'+'\x20'+'п'+'р'+'о'+'п'+'у'+'с'+'к'+'і'+'в'+':');S['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']='',allPhraseBoxes=[],X['f'+'o'+'r'+'E'+'a'+'c'+'h'](K=>{const w=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('d'+'i'+'v');w['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='p'+'h'+'r'+'a'+'s'+'e'+'-'+'b'+'o'+'x'+'e'+'s';for(let n=0x0;n<K['l'+'e'+'n'+'g'+'t'+'h'];n++){const f=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('i'+'n'+'p'+'u'+'t');f['t'+'y'+'p'+'e']='t'+'e'+'x'+'t',f['m'+'a'+'x'+'L'+'e'+'n'+'g'+'t'+'h']=0x1,f['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='p'+'h'+'r'+'a'+'s'+'e'+'-'+'b'+'o'+'x';const m=allPhraseBoxes['l'+'e'+'n'+'g'+'t'+'h'];allPhraseBoxes['p'+'u'+'s'+'h'](f),f['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('i'+'n'+'p'+'u'+'t',()=>{f['v'+'a'+'l'+'u'+'e']=f['v'+'a'+'l'+'u'+'e']['r'+'e'+'p'+'l'+'a'+'c'+'e'](/[^А-Яа-яІіЇїЄєҐґA-Za-z0-9]/g,'')['t'+'o'+'U'+'p'+'p'+'e'+'r'+'C'+'a'+'s'+'e']();if(f['v'+'a'+'l'+'u'+'e']&&m+0x1<allPhraseBoxes['l'+'e'+'n'+'g'+'t'+'h'])allPhraseBoxes[m+0x1]['f'+'o'+'c'+'u'+'s']();}),f['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('k'+'e'+'y'+'d'+'o'+'w'+'n',j=>{if(j['k'+'e'+'y']==='B'+'a'+'c'+'k'+'s'+'p'+'a'+'c'+'e'&&!f['v'+'a'+'l'+'u'+'e']&&m-0x1>=0x0)allPhraseBoxes[m-0x1]['f'+'o'+'c'+'u'+'s']();}),w['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](f);}S['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](w);});}function openLockModal(){buildLockBoxesFromPhrase(),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'o'+'c'+'k'+'S'+'t'+'a'+'t'+'u'+'s')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'o'+'c'+'k'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n'),allPhraseBoxes[0x0]?.['f'+'o'+'c'+'u'+'s']();}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'l'+'o'+'s'+'e'+'L'+'o'+'c'+'k'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'o'+'c'+'k'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'h'+'e'+'c'+'k'+'L'+'o'+'c'+'k'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{const S=allPhraseBoxes['m'+'a'+'p'](X=>X['v'+'a'+'l'+'u'+'e']['t'+'o'+'U'+'p'+'p'+'e'+'r'+'C'+'a'+'s'+'e']())['j'+'o'+'i'+'n'](''),q=getCodeLetters()['j'+'o'+'i'+'n'](''),L=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'o'+'c'+'k'+'S'+'t'+'a'+'t'+'u'+'s');q&&S===q?(unlockedExit=!![],L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='З'+'а'+'м'+'о'+'к'+'\x20'+'в'+'і'+'д'+'ч'+'и'+'н'+'е'+'н'+'о'+'!',L['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'o'+'k',refreshLockButtons(),setTimeout(()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'o'+'c'+'k'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n'),finishQuest(!![]);},0x258)):(L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='К'+'о'+'д'+'о'+'в'+'а'+'\x20'+'ф'+'р'+'а'+'з'+'а'+'\x20'+'н'+'е'+'в'+'і'+'р'+'н'+'а'+'.',L['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'e'+'r'+'r');});function buildResultRow(S){const q=new Date(),L=q['t'+'o'+'L'+'o'+'c'+'a'+'l'+'e'+'S'+'t'+'r'+'i'+'n'+'g']('u'+'k'+'-'+'U'+'A',{'year':'n'+'u'+'m'+'e'+'r'+'i'+'c','month':'2'+'-'+'d'+'i'+'g'+'i'+'t','day':'2'+'-'+'d'+'i'+'g'+'i'+'t','hour':'2'+'-'+'d'+'i'+'g'+'i'+'t','minute':'2'+'-'+'d'+'i'+'g'+'i'+'t'});return{'Дата':L,'Прізвище\x20та\x20ім\x27я':student['n'+'a'+'m'+'e'],'Клас':student['c'+'l'+'s'],'Час':formatTime(elapsedSec),'Бали':''['c'+'o'+'n'+'c'+'a'+'t'](score,'\x20'+'/'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](TASKS['l'+'e'+'n'+'g'+'t'+'h']),'Оцінка':S};}async function sendResultToSheet(S){if(!sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l'])return{'ok':![],'reason':'n'+'o'+'_'+'s'+'c'+'r'+'i'+'p'+'t'};try{return await fetch(sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l'],{'method':'P'+'O'+'S'+'T','mode':'n'+'o'+'-'+'c'+'o'+'r'+'s','headers':{'Content-Type':'t'+'e'+'x'+'t'+'/'+'p'+'l'+'a'+'i'+'n'+';'+'c'+'h'+'a'+'r'+'s'+'e'+'t'+'='+'u'+'t'+'f'+'-'+'8'},'body':JSON['s'+'t'+'r'+'i'+'n'+'g'+'i'+'f'+'y'](S)}),{'ok':!![]};}catch(q){return{'ok':![],'reason':'n'+'e'+'t'+'w'+'o'+'r'+'k'};}}async function finishQuest(S=![]){if(finished)return;finished=!![],clearInterval(timerId);const q=TASKS['l'+'e'+'n'+'g'+'t'+'h']?Math['m'+'a'+'x'](0x1,Math['m'+'i'+'n'](0xc,Math['r'+'o'+'u'+'n'+'d'](score/TASKS['l'+'e'+'n'+'g'+'t'+'h']*0xc))):0x0;document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'s'+'u'+'l'+'t'+'B'+'o'+'d'+'y')['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']=('\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'К'+'в'+'е'+'с'+'т'+':'+'<'+'/'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](escapeHtml(questMeta['t'+'i'+'t'+'l'+'e']),'\x20'+'(')['c'+'o'+'n'+'c'+'a'+'t'](escapeHtml(questMeta['t'+'o'+'p'+'i'+'c']),')'+'<'+'b'+'r'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'У'+'ч'+'а'+'с'+'н'+'и'+'к'+':'+'<'+'/'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](escapeHtml(student['n'+'a'+'m'+'e']),'\x20'+'(')['c'+'o'+'n'+'c'+'a'+'t'](escapeHtml(student['c'+'l'+'s']),')'+'<'+'b'+'r'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'З'+'а'+'в'+'е'+'р'+'ш'+'е'+'н'+'н'+'я'+':'+'<'+'/'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](S?'В'+'і'+'д'+'ч'+'и'+'н'+'е'+'н'+'о'+'\x20'+'з'+'а'+'м'+'о'+'к':'Д'+'о'+'с'+'т'+'р'+'о'+'к'+'о'+'в'+'е','<'+'b'+'r'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'Б'+'а'+'л'+'и'+':'+'<'+'/'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](score,'\x20'+'/'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](TASKS['l'+'e'+'n'+'g'+'t'+'h'],'<'+'b'+'r'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'О'+'ц'+'і'+'н'+'к'+'а'+'\x20'+'('+'1'+'2'+'-'+'б'+'а'+'л'+'ь'+'н'+'а'+')'+':'+'<'+'/'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](q,'<'+'b'+'r'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'Ч'+'а'+'с'+':'+'<'+'/'+'s'+'t'+'r'+'o'+'n'+'g'+'>'+'\x20')['c'+'o'+'n'+'c'+'a'+'t'](formatTime(elapsedSec),'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20');const L=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'s'+'u'+'l'+'t'+'S'+'h'+'e'+'e'+'t'+'S'+'t'+'a'+'t'+'u'+'s');L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='',L['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'s'+'u'+'l'+'t'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n');if(role==='s'+'t'+'u'+'d'+'e'+'n'+'t'&&sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l']){L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='Н'+'а'+'д'+'с'+'и'+'л'+'а'+'н'+'н'+'я'+'\x20'+'р'+'е'+'з'+'у'+'л'+'ь'+'т'+'а'+'т'+'і'+'в'+'\x20'+'у'+'\x20'+'т'+'а'+'б'+'л'+'и'+'ц'+'ю'+'.'+'.'+'.';const X=await sendResultToSheet(buildResultRow(q));X['o'+'k']?(L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='Р'+'е'+'з'+'у'+'л'+'ь'+'т'+'а'+'т'+'\x20'+'н'+'а'+'д'+'і'+'с'+'л'+'а'+'н'+'о'+'\x20'+'д'+'о'+'\x20'+'G'+'o'+'o'+'g'+'l'+'e'+'\x20'+'Т'+'а'+'б'+'л'+'и'+'ц'+'і'+'.',L['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'o'+'k'):(L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='Н'+'е'+'\x20'+'в'+'д'+'а'+'л'+'о'+'с'+'я'+'\x20'+'н'+'а'+'д'+'і'+'с'+'л'+'а'+'т'+'и'+'\x20'+'р'+'е'+'з'+'у'+'л'+'ь'+'т'+'а'+'т'+'\x20'+'д'+'о'+'\x20'+'т'+'а'+'б'+'л'+'и'+'ц'+'і'+'.',L['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'e'+'r'+'r');}}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('f'+'i'+'n'+'i'+'s'+'h'+'E'+'a'+'r'+'l'+'y'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{if(started&&!finished)finishQuest(![]);}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'s'+'t'+'a'+'r'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'s'+'u'+'l'+'t'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n'),allPhraseBoxes['f'+'o'+'r'+'E'+'a'+'c'+'h'](S=>S['v'+'a'+'l'+'u'+'e']=''),initState(),buildTrack(PANORAMA_SRC),requestAnimationFrame(syncPanoWidth),startTimer();}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('e'+'x'+'i'+'t'+'Q'+'u'+'e'+'s'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{clearInterval(timerId),bgMusic['p'+'a'+'u'+'s'+'e'](),soundOn=![],soundBtn['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='З'+'в'+'у'+'к'+':'+'\x20'+'В'+'И'+'М'+'К',started=![],finished=![],currentTask=null,document['b'+'o'+'d'+'y']['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('t'+'e'+'a'+'c'+'h'+'e'+'r'+'-'+'m'+'o'+'d'+'e','l'+'a'+'y'+'o'+'u'+'t'+'-'+'e'+'d'+'i'+'t'),layoutEdit=![],document['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('.'+'m'+'o'+'d'+'a'+'l'+'-'+'b'+'a'+'c'+'k'+'d'+'r'+'o'+'p'+'.'+'o'+'p'+'e'+'n')['f'+'o'+'r'+'E'+'a'+'c'+'h'](q=>q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n')),student={'name':'','cls':''},document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'N'+'a'+'m'+'e')['v'+'a'+'l'+'u'+'e']='',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'C'+'l'+'a'+'s'+'s')['v'+'a'+'l'+'u'+'e']='';const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('g'+'u'+'i'+'d'+'e'+'A'+'c'+'k'+'C'+'h'+'e'+'c'+'k'+'b'+'o'+'x');if(S)S['c'+'h'+'e'+'c'+'k'+'e'+'d']=![];if(teacherPassInput)teacherPassInput['v'+'a'+'l'+'u'+'e']='';document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'E'+'r'+'r')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='',allPhraseBoxes['f'+'o'+'r'+'E'+'a'+'c'+'h'](q=>q['v'+'a'+'l'+'u'+'e']=''),initState(),buildTrack(PANORAMA_SRC);try{window['c'+'l'+'o'+'s'+'e']();}catch(q){}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n'),showToast('К'+'в'+'е'+'с'+'т'+'\x20'+'з'+'а'+'в'+'е'+'р'+'ш'+'е'+'н'+'о'+'.'+'\x20'+'В'+'и'+'\x20'+'в'+'и'+'й'+'ш'+'л'+'и'+'\x20'+'і'+'з'+'\x20'+'с'+'е'+'с'+'і'+'ї'+'.');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'l'+'o'+'s'+'e'+'R'+'e'+'s'+'u'+'l'+'t'+'M'+'o'+'d'+'a'+'l'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'s'+'u'+'l'+'t'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n'),finished=![];if(started)startTimer();}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('o'+'p'+'e'+'n'+'G'+'u'+'i'+'d'+'e'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('g'+'u'+'i'+'d'+'e'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'l'+'o'+'s'+'e'+'G'+'u'+'i'+'d'+'e'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('g'+'u'+'i'+'d'+'e'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n');});const roleSelect=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'o'+'l'+'e'+'S'+'e'+'l'+'e'+'c'+'t'),teacherPassInput=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'e'+'a'+'c'+'h'+'e'+'r'+'P'+'a'+'s'+'s'),togglePassBtn=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'o'+'g'+'g'+'l'+'e'+'P'+'a'+'s'+'s'+'B'+'t'+'n');function applyUrlRoleLock(){const S=new URLSearchParams(window['l'+'o'+'c'+'a'+'t'+'i'+'o'+'n']['s'+'e'+'a'+'r'+'c'+'h']);S['g'+'e'+'t']('r'+'o'+'l'+'e')==='s'+'t'+'u'+'d'+'e'+'n'+'t'&&(roleSelect['v'+'a'+'l'+'u'+'e']='s'+'t'+'u'+'d'+'e'+'n'+'t',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'o'+'l'+'e'+'R'+'o'+'w')['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']='n'+'o'+'n'+'e',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'e'+'a'+'c'+'h'+'e'+'r'+'F'+'i'+'e'+'l'+'d'+'s')['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']='n'+'o'+'n'+'e',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'F'+'i'+'e'+'l'+'d'+'s')['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']='b'+'l'+'o'+'c'+'k');}applyUrlRoleLock();function resetPassVisibility(){if(!teacherPassInput||!togglePassBtn)return;teacherPassInput['t'+'y'+'p'+'e']='p'+'a'+'s'+'s'+'w'+'o'+'r'+'d',togglePassBtn['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='П'+'о'+'к'+'а'+'з'+'а'+'т'+'и';}togglePassBtn&&teacherPassInput&&togglePassBtn['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{const S=teacherPassInput['t'+'y'+'p'+'e']==='p'+'a'+'s'+'s'+'w'+'o'+'r'+'d';teacherPassInput['t'+'y'+'p'+'e']=S?'t'+'e'+'x'+'t':'p'+'a'+'s'+'s'+'w'+'o'+'r'+'d',togglePassBtn['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=S?'С'+'х'+'о'+'в'+'а'+'т'+'и':'П'+'о'+'к'+'а'+'з'+'а'+'т'+'и';});roleSelect['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'h'+'a'+'n'+'g'+'e',()=>{const S=roleSelect['v'+'a'+'l'+'u'+'e']==='t'+'e'+'a'+'c'+'h'+'e'+'r';document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'F'+'i'+'e'+'l'+'d'+'s')['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']=S?'n'+'o'+'n'+'e':'b'+'l'+'o'+'c'+'k',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'e'+'a'+'c'+'h'+'e'+'r'+'F'+'i'+'e'+'l'+'d'+'s')['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']=S?'b'+'l'+'o'+'c'+'k':'n'+'o'+'n'+'e',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'E'+'r'+'r')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='',resetPassVisibility();}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'a'+'r'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{role=roleSelect['v'+'a'+'l'+'u'+'e'];const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'E'+'r'+'r');if(role==='t'+'e'+'a'+'c'+'h'+'e'+'r'){if((teacherPassInput?teacherPassInput['v'+'a'+'l'+'u'+'e']:'')!==TEACHER_PASS){S['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='Н'+'е'+'в'+'і'+'р'+'н'+'и'+'й'+'\x20'+'п'+'а'+'р'+'о'+'л'+'ь'+'\x20'+'у'+'ч'+'и'+'т'+'е'+'л'+'я'+'.';return;}document['b'+'o'+'d'+'y']['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('t'+'e'+'a'+'c'+'h'+'e'+'r'+'-'+'m'+'o'+'d'+'e'),student={'name':'У'+'ч'+'и'+'т'+'е'+'л'+'ь','cls':'К'+'о'+'н'+'с'+'т'+'р'+'у'+'к'+'т'+'о'+'р'};}else{const q=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'N'+'a'+'m'+'e')['v'+'a'+'l'+'u'+'e']['t'+'r'+'i'+'m'](),L=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'C'+'l'+'a'+'s'+'s')['v'+'a'+'l'+'u'+'e']['t'+'r'+'i'+'m']();if(!q||!L){S['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='З'+'а'+'п'+'о'+'в'+'н'+'і'+'т'+'ь'+'\x20'+'п'+'р'+'і'+'з'+'в'+'и'+'щ'+'е'+','+'\x20'+'і'+'м'+'\x27'+'я'+'\x20'+'т'+'а'+'\x20'+'к'+'л'+'а'+'с'+'.';return;}document['b'+'o'+'d'+'y']['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('t'+'e'+'a'+'c'+'h'+'e'+'r'+'-'+'m'+'o'+'d'+'e'),student={'name':q,'cls':L};}started=!![],document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'g'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n'),initState(),rebuildBuilderSelect(),buildTrack(PANORAMA_SRC),startTimer();});const builderSelect=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'T'+'a'+'s'+'k'+'S'+'e'+'l'+'e'+'c'+'t'),builderQ=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'Q'),builderPreview=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'P'+'r'+'e'+'v'+'i'+'e'+'w');function updateBuilderPreview(){if(!builderQ||!builderPreview)return;builderPreview['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']=renderMathHtml(builderQ['v'+'a'+'l'+'u'+'e']||'');}function rebuildBuilderSelect(){const S=builderSelect['v'+'a'+'l'+'u'+'e'];builderSelect['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']='',TASKS['f'+'o'+'r'+'E'+'a'+'c'+'h'](q=>{const L=document['c'+'r'+'e'+'a'+'t'+'e'+'E'+'l'+'e'+'m'+'e'+'n'+'t']('o'+'p'+'t'+'i'+'o'+'n');L['v'+'a'+'l'+'u'+'e']=q['i'+'d'],L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'№')['c'+'o'+'n'+'c'+'a'+'t'](q['i'+'d']),builderSelect['a'+'p'+'p'+'e'+'n'+'d'+'C'+'h'+'i'+'l'+'d'](L);}),S&&TASKS['s'+'o'+'m'+'e'](q=>String(q['i'+'d'])===String(S))&&(builderSelect['v'+'a'+'l'+'u'+'e']=S);}function fillBuilderForm(){const S=TASKS['f'+'i'+'n'+'d'](q=>q['i'+'d']===Number(builderSelect['v'+'a'+'l'+'u'+'e']))||TASKS[0x0];if(!S)return;builderQ['v'+'a'+'l'+'u'+'e']=S['q'],document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'A'+'n'+'s')['v'+'a'+'l'+'u'+'e']=S['a'+'n'+'s']['j'+'o'+'i'+'n'](','+'\x20'),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'S'+'t'+'a'+'t'+'u'+'s')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='',updateBuilderPreview();}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('o'+'p'+'e'+'n'+'B'+'u'+'i'+'l'+'d'+'e'+'r'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{if(role!=='t'+'e'+'a'+'c'+'h'+'e'+'r')return;rebuildBuilderSelect(),fillBuilderForm(),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n');}),builderSelect['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'h'+'a'+'n'+'g'+'e',fillBuilderForm),builderQ['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('i'+'n'+'p'+'u'+'t',updateBuilderPreview),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'l'+'o'+'s'+'e'+'B'+'u'+'i'+'l'+'d'+'e'+'r'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'a'+'n'+'c'+'e'+'l'+'B'+'u'+'i'+'l'+'d'+'e'+'r'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{fillBuilderForm(),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'S'+'t'+'a'+'t'+'u'+'s')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'e'+'s'+'e'+'t'+'T'+'a'+'s'+'k'+'s'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{if(!confirm('С'+'к'+'и'+'н'+'у'+'т'+'и'+'\x20'+'в'+'с'+'і'+'\x20'+'з'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'д'+'о'+'\x20'+'с'+'т'+'а'+'н'+'д'+'а'+'р'+'т'+'н'+'и'+'х'+'?'+'\x20'+'В'+'а'+'ш'+'і'+'\x20'+'з'+'м'+'і'+'н'+'и'+'\x20'+'б'+'у'+'д'+'е'+'\x20'+'в'+'и'+'д'+'а'+'л'+'е'+'н'+'о'+'.'))return;TASKS=cloneData(DEFAULT_TASKS);try{localStorage['r'+'e'+'m'+'o'+'v'+'e'+'I'+'t'+'e'+'m'](STORAGE_KEY);}catch(q){}rebuildBuilderSelect(),fillBuilderForm();const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'S'+'t'+'a'+'t'+'u'+'s');S&&(S['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='У'+'с'+'і'+'\x20'+'з'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'с'+'к'+'и'+'н'+'у'+'т'+'о'+'\x20'+'д'+'о'+'\x20'+'с'+'т'+'а'+'н'+'д'+'а'+'р'+'т'+'н'+'и'+'х'+'.',S['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'o'+'k'),showToast('З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'с'+'к'+'и'+'н'+'у'+'т'+'о'+'\x20'+'д'+'о'+'\x20'+'с'+'т'+'а'+'н'+'д'+'а'+'р'+'т'+'н'+'и'+'х'+'!');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'a'+'v'+'e'+'T'+'a'+'s'+'k'+'E'+'d'+'i'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'S'+'t'+'a'+'t'+'u'+'s'),q=TASKS['f'+'i'+'n'+'d'](L=>L['i'+'d']===Number(builderSelect['v'+'a'+'l'+'u'+'e']));if(!q)return;q['q']=builderQ['v'+'a'+'l'+'u'+'e']['t'+'r'+'i'+'m'](),q['a'+'n'+'s']=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('b'+'u'+'i'+'l'+'d'+'e'+'r'+'A'+'n'+'s')['v'+'a'+'l'+'u'+'e']['s'+'p'+'l'+'i'+'t'](',')['m'+'a'+'p'](L=>L['t'+'r'+'i'+'m']())['f'+'i'+'l'+'t'+'e'+'r'](Boolean),saveTasksToStorage(null),S['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=('З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'№')['c'+'o'+'n'+'c'+'a'+'t'](q['i'+'d'],'\x20'+'з'+'б'+'е'+'р'+'е'+'ж'+'е'+'н'+'о'+'.'),S['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'o'+'k';}),(function(){const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'M'+'o'+'d'+'a'+'l'),q=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'T'+'i'+'t'+'l'+'e'),L=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'F'+'i'+'e'+'l'+'d'+'s'),X=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'L'+'i'+'v'+'e'+'P'+'r'+'e'+'v'+'i'+'e'+'w');let J='p'+'o'+'w',K=null;function w(s){const c=builderQ['v'+'a'+'l'+'u'+'e']||'',d=builderQ['s'+'e'+'l'+'e'+'c'+'t'+'i'+'o'+'n'+'S'+'t'+'a'+'r'+'t']??c['l'+'e'+'n'+'g'+'t'+'h'],W=c['s'+'l'+'i'+'c'+'e'](0x0,d),h=(W['m'+'a'+'t'+'c'+'h'](/(?<!\\)\$/g)||[])['l'+'e'+'n'+'g'+'t'+'h'];return h%0x2===0x1?s:'$'['c'+'o'+'n'+'c'+'a'+'t'](s,'$');}function n(s){const c=builderQ['s'+'e'+'l'+'e'+'c'+'t'+'i'+'o'+'n'+'S'+'t'+'a'+'r'+'t']??builderQ['v'+'a'+'l'+'u'+'e']['l'+'e'+'n'+'g'+'t'+'h'],d=builderQ['s'+'e'+'l'+'e'+'c'+'t'+'i'+'o'+'n'+'E'+'n'+'d']??builderQ['v'+'a'+'l'+'u'+'e']['l'+'e'+'n'+'g'+'t'+'h'];builderQ['v'+'a'+'l'+'u'+'e']=builderQ['v'+'a'+'l'+'u'+'e']['s'+'l'+'i'+'c'+'e'](0x0,c)+s+builderQ['v'+'a'+'l'+'u'+'e']['s'+'l'+'i'+'c'+'e'](d);const W=c+s['l'+'e'+'n'+'g'+'t'+'h'];builderQ['f'+'o'+'c'+'u'+'s'](),builderQ['s'+'e'+'t'+'S'+'e'+'l'+'e'+'c'+'t'+'i'+'o'+'n'+'R'+'a'+'n'+'g'+'e'](W,W),updateBuilderPreview();}function f(){const s=[...L['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('i'+'n'+'p'+'u'+'t')]['m'+'a'+'p'](c=>c['v'+'a'+'l'+'u'+'e']['t'+'r'+'i'+'m']());if(J==='p'+'o'+'w')return''['c'+'o'+'n'+'c'+'a'+'t'](s[0x0]||'x','^'+'{')['c'+'o'+'n'+'c'+'a'+'t'](s[0x1]||'2','}');if(J==='f'+'r'+'a'+'c')return('\x5c'+'f'+'r'+'a'+'c'+'{')['c'+'o'+'n'+'c'+'a'+'t'](s[0x0]||'a','}'+'{')['c'+'o'+'n'+'c'+'a'+'t'](s[0x1]||'b','}');if(J==='s'+'q'+'r'+'t')return('\x5c'+'s'+'q'+'r'+'t'+'{')['c'+'o'+'n'+'c'+'a'+'t'](s[0x0]||'a','}');if(J==='s'+'u'+'b')return''['c'+'o'+'n'+'c'+'a'+'t'](s[0x0]||'x','_'+'{')['c'+'o'+'n'+'c'+'a'+'t'](s[0x1]||'1','}');return'';}function m(){X['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']=renderMathHtml(w(f()));}function j(s){L['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('i'+'n'+'p'+'u'+'t')['f'+'o'+'r'+'E'+'a'+'c'+'h'](c=>c['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('t'+'p'+'l'+'-'+'c'+'e'+'l'+'l'+'-'+'a'+'c'+'t'+'i'+'v'+'e')),K=s||null;if(K)K['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('t'+'p'+'l'+'-'+'c'+'e'+'l'+'l'+'-'+'a'+'c'+'t'+'i'+'v'+'e');}function o(s){J=s;const c={'pow':['С'+'т'+'е'+'п'+'і'+'н'+'ь'+'\x20'+'у'+'\x20'+'к'+'о'+'м'+'і'+'р'+'к'+'а'+'х',[['О'+'с'+'н'+'о'+'в'+'а','x'],['С'+'т'+'е'+'п'+'і'+'н'+'ь','2']]],'frac':['Д'+'р'+'і'+'б'+'\x20'+'у'+'\x20'+'к'+'о'+'м'+'і'+'р'+'к'+'а'+'х',[['Ч'+'и'+'с'+'е'+'л'+'ь'+'н'+'и'+'к',''],['З'+'н'+'а'+'м'+'е'+'н'+'н'+'и'+'к','']]],'sqrt':['К'+'о'+'р'+'і'+'н'+'ь'+'\x20'+'у'+'\x20'+'к'+'о'+'м'+'і'+'р'+'ц'+'і',[['П'+'і'+'д'+'к'+'о'+'р'+'е'+'н'+'е'+'в'+'и'+'й'+'\x20'+'в'+'и'+'р'+'а'+'з','']]],'sub':['І'+'н'+'д'+'е'+'к'+'с'+'\x20'+'у'+'\x20'+'к'+'о'+'м'+'і'+'р'+'к'+'а'+'х',[['З'+'м'+'і'+'н'+'н'+'а','x'],['І'+'н'+'д'+'е'+'к'+'с','1']]]},[d,W]=c[J];q['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=d,L['i'+'n'+'n'+'e'+'r'+'H'+'T'+'M'+'L']=W['m'+'a'+'p'](([M,e],Q)=>('\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'d'+'i'+'v'+'\x20'+'c'+'l'+'a'+'s'+'s'+'='+'\x22'+'f'+'i'+'e'+'l'+'d'+'-'+'r'+'o'+'w'+'\x22'+'\x20'+'s'+'t'+'y'+'l'+'e'+'='+'\x22'+'f'+'l'+'e'+'x'+':'+'1'+';'+'m'+'i'+'n'+'-'+'w'+'i'+'d'+'t'+'h'+':'+'1'+'4'+'0'+'p'+'x'+';'+'m'+'a'+'r'+'g'+'i'+'n'+':'+'0'+';'+'\x22'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'l'+'a'+'b'+'e'+'l'+'>')['c'+'o'+'n'+'c'+'a'+'t'](M,'<'+'/'+'l'+'a'+'b'+'e'+'l'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'i'+'n'+'p'+'u'+'t'+'\x20'+'t'+'y'+'p'+'e'+'='+'\x22'+'t'+'e'+'x'+'t'+'\x22'+'\x20'+'d'+'a'+'t'+'a'+'-'+'c'+'e'+'l'+'l'+'='+'\x22')['c'+'o'+'n'+'c'+'a'+'t'](Q,'\x22'+'\x20'+'v'+'a'+'l'+'u'+'e'+'='+'\x22')['c'+'o'+'n'+'c'+'a'+'t'](escapeHtml(e),'\x22'+'\x20'+'a'+'u'+'t'+'o'+'c'+'o'+'m'+'p'+'l'+'e'+'t'+'e'+'='+'\x22'+'o'+'f'+'f'+'\x22'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'<'+'/'+'d'+'i'+'v'+'>'+'\x0a'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'+'\x20'))['j'+'o'+'i'+'n']('');const h=[...L['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('i'+'n'+'p'+'u'+'t')];j(h[0x0]||null),h['f'+'o'+'r'+'E'+'a'+'c'+'h'](M=>{M['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('f'+'o'+'c'+'u'+'s',()=>j(M)),M['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('i'+'n'+'p'+'u'+'t',m);}),m(),S['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n'),h[0x0]?.['f'+'o'+'c'+'u'+'s']();}function k(s){if(!K)return;const c=K['v'+'a'+'l'+'u'+'e']['t'+'r'+'i'+'m']();if(s==='p'+'o'+'w')K['v'+'a'+'l'+'u'+'e']=''['c'+'o'+'n'+'c'+'a'+'t'](c||'x','^'+'{'+'2'+'}');else{if(s==='s'+'q'+'r'+'t')K['v'+'a'+'l'+'u'+'e']=('\x5c'+'s'+'q'+'r'+'t'+'{')['c'+'o'+'n'+'c'+'a'+'t'](c||'a','}');else s==='s'+'u'+'b'&&(K['v'+'a'+'l'+'u'+'e']=''['c'+'o'+'n'+'c'+'a'+'t'](c||'x','_'+'{'+'1'+'}'));}m(),K['f'+'o'+'c'+'u'+'s']();}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'P'+'o'+'w'+'e'+'r'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>o('p'+'o'+'w')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'F'+'r'+'a'+'c'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>o('f'+'r'+'a'+'c')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'S'+'q'+'r'+'t'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>o('s'+'q'+'r'+'t')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'S'+'u'+'b'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>o('s'+'u'+'b')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'M'+'u'+'l'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>n(w('\x20'+'\x5c'+'c'+'d'+'o'+'t'+'\x20'))),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'u'+'b'+'P'+'o'+'w'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>k('p'+'o'+'w')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'u'+'b'+'S'+'q'+'r'+'t'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>k('s'+'q'+'r'+'t')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'u'+'b'+'S'+'u'+'b'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>k('s'+'u'+'b')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'C'+'a'+'n'+'c'+'e'+'l'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>S['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n')),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('t'+'p'+'l'+'I'+'n'+'s'+'e'+'r'+'t'+'B'+'t'+'n')?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{n(w(f())),S['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n');});}());function buildStudentLink(S=!![]){const q=new URL(window['l'+'o'+'c'+'a'+'t'+'i'+'o'+'n']['h'+'r'+'e'+'f']);q['s'+'e'+'a'+'r'+'c'+'h'+'P'+'a'+'r'+'a'+'m'+'s']['s'+'e'+'t']('r'+'o'+'l'+'e','s'+'t'+'u'+'d'+'e'+'n'+'t'),q['h'+'a'+'s'+'h']='';let L=![],X='';if(S){const J={'meta':questMeta,'tasks':TASKS['m'+'a'+'p'](f=>({'id':f['i'+'d'],'q':f['q'],'ans':f['a'+'n'+'s']})),'sheet':sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l']?{'scriptUrl':sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l']}:undefined},K=new TextEncoder()['e'+'n'+'c'+'o'+'d'+'e'](JSON['s'+'t'+'r'+'i'+'n'+'g'+'i'+'f'+'y'](J));let w='';K['f'+'o'+'r'+'E'+'a'+'c'+'h'](f=>{w+=String['f'+'r'+'o'+'m'+'C'+'h'+'a'+'r'+'C'+'o'+'d'+'e'](f);});const n=''['c'+'o'+'n'+'c'+'a'+'t'](q['o'+'r'+'i'+'g'+'i'+'n'])['c'+'o'+'n'+'c'+'a'+'t'](q['p'+'a'+'t'+'h'+'n'+'a'+'m'+'e'])['c'+'o'+'n'+'c'+'a'+'t'](q['s'+'e'+'a'+'r'+'c'+'h'],'#'+'c'+'f'+'g'+'=')['c'+'o'+'n'+'c'+'a'+'t'](encodeURIComponent(btoa(w)));if(n['l'+'e'+'n'+'g'+'t'+'h']<=0x7d00)return L=!![],{'link':n,'usedConfig':L,'warning':X};X='Д'+'а'+'н'+'і'+'\x20'+'з'+'а'+'в'+'е'+'л'+'и'+'к'+'і'+'\x20'+'д'+'л'+'я'+'\x20'+'п'+'о'+'с'+'и'+'л'+'а'+'н'+'н'+'я'+'\x20'+'—'+'\x20'+'з'+'г'+'е'+'н'+'е'+'р'+'о'+'в'+'а'+'н'+'о'+'\x20'+'б'+'а'+'з'+'о'+'в'+'е'+'\x20'+'п'+'о'+'с'+'и'+'л'+'а'+'н'+'н'+'я'+'\x20'+'б'+'е'+'з'+'\x20'+'в'+'ш'+'и'+'т'+'о'+'ї'+'\x20'+'к'+'о'+'н'+'ф'+'і'+'г'+'у'+'р'+'а'+'ц'+'і'+'ї'+'.';}return{'link':q['t'+'o'+'S'+'t'+'r'+'i'+'n'+'g'](),'usedConfig':L,'warning':X};}function refreshStudentLinkModal(){const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('i'+'n'+'c'+'l'+'u'+'d'+'e'+'C'+'o'+'n'+'f'+'i'+'g'+'C'+'h'+'e'+'c'+'k'+'b'+'o'+'x')['c'+'h'+'e'+'c'+'k'+'e'+'d'],q=buildStudentLink(S);document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'O'+'u'+'t'+'p'+'u'+'t')['v'+'a'+'l'+'u'+'e']=q['l'+'i'+'n'+'k'];const L=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'H'+'i'+'n'+'t');L['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=q['w'+'a'+'r'+'n'+'i'+'n'+'g']||(q['u'+'s'+'e'+'d'+'C'+'o'+'n'+'f'+'i'+'g']?'З'+'а'+'в'+'д'+'а'+'н'+'н'+'я'+'\x20'+'т'+'а'+'\x20'+'н'+'а'+'л'+'а'+'ш'+'т'+'у'+'в'+'а'+'н'+'н'+'я'+'\x20'+'в'+'ш'+'и'+'т'+'о'+'\x20'+'в'+'\x20'+'п'+'о'+'с'+'и'+'л'+'а'+'н'+'н'+'я'+'.':'Б'+'а'+'з'+'о'+'в'+'е'+'\x20'+'п'+'о'+'с'+'и'+'л'+'а'+'н'+'н'+'я'+'\x20'+'н'+'а'+'\x20'+'к'+'в'+'е'+'с'+'т'+'.'),L['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']=q['w'+'a'+'r'+'n'+'i'+'n'+'g']?'f'+'i'+'e'+'l'+'d'+'-'+'h'+'i'+'n'+'t'+'\x20'+'w'+'a'+'r'+'n':'f'+'i'+'e'+'l'+'d'+'-'+'h'+'i'+'n'+'t'+'\x20'+'o'+'k',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'S'+'t'+'a'+'t'+'u'+'s')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='';}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'r'+'e'+'a'+'t'+'e'+'S'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{refreshStudentLinkModal(),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('i'+'n'+'c'+'l'+'u'+'d'+'e'+'C'+'o'+'n'+'f'+'i'+'g'+'C'+'h'+'e'+'c'+'k'+'b'+'o'+'x')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'h'+'a'+'n'+'g'+'e',refreshStudentLinkModal),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'l'+'o'+'s'+'e'+'S'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'o'+'p'+'y'+'S'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',async()=>{const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'O'+'u'+'t'+'p'+'u'+'t')['v'+'a'+'l'+'u'+'e'],q=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'S'+'t'+'a'+'t'+'u'+'s');try{await navigator['c'+'l'+'i'+'p'+'b'+'o'+'a'+'r'+'d']['w'+'r'+'i'+'t'+'e'+'T'+'e'+'x'+'t'](S),q['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='П'+'о'+'с'+'и'+'л'+'а'+'н'+'н'+'я'+'\x20'+'с'+'к'+'о'+'п'+'і'+'й'+'о'+'в'+'а'+'н'+'о'+'.',q['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'o'+'k';}catch(L){document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'t'+'u'+'d'+'e'+'n'+'t'+'L'+'i'+'n'+'k'+'O'+'u'+'t'+'p'+'u'+'t')['s'+'e'+'l'+'e'+'c'+'t'](),document['e'+'x'+'e'+'c'+'C'+'o'+'m'+'m'+'a'+'n'+'d']('c'+'o'+'p'+'y'),q['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='П'+'о'+'с'+'и'+'л'+'а'+'н'+'н'+'я'+'\x20'+'с'+'к'+'о'+'п'+'і'+'й'+'о'+'в'+'а'+'н'+'о'+'.',q['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'o'+'k';}});function syncSheetOpenLink(){const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('o'+'p'+'e'+'n'+'S'+'h'+'e'+'e'+'t'+'L'+'i'+'n'+'k'+'B'+'t'+'n');sheetConfig['s'+'h'+'e'+'e'+'t'+'U'+'r'+'l']?(S['h'+'r'+'e'+'f']=sheetConfig['s'+'h'+'e'+'e'+'t'+'U'+'r'+'l'],S['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']='i'+'n'+'l'+'i'+'n'+'e'+'-'+'f'+'l'+'e'+'x'):S['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']='n'+'o'+'n'+'e';}document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('a'+'d'+'d'+'S'+'h'+'e'+'e'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'h'+'e'+'e'+'t'+'V'+'i'+'e'+'w'+'I'+'n'+'p'+'u'+'t')['v'+'a'+'l'+'u'+'e']=sheetConfig['s'+'h'+'e'+'e'+'t'+'U'+'r'+'l']||'',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('a'+'p'+'p'+'s'+'S'+'c'+'r'+'i'+'p'+'t'+'I'+'n'+'p'+'u'+'t')['v'+'a'+'l'+'u'+'e']=sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l']||'',document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'h'+'e'+'e'+'t'+'S'+'t'+'a'+'t'+'u'+'s')['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='',syncSheetOpenLink(),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'h'+'e'+'e'+'t'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('o'+'p'+'e'+'n');}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'a'+'v'+'e'+'S'+'h'+'e'+'e'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{sheetConfig['s'+'h'+'e'+'e'+'t'+'U'+'r'+'l']=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'h'+'e'+'e'+'t'+'V'+'i'+'e'+'w'+'I'+'n'+'p'+'u'+'t')['v'+'a'+'l'+'u'+'e']['t'+'r'+'i'+'m'](),sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l']=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('a'+'p'+'p'+'s'+'S'+'c'+'r'+'i'+'p'+'t'+'I'+'n'+'p'+'u'+'t')['v'+'a'+'l'+'u'+'e']['t'+'r'+'i'+'m'](),saveSheetConfig(),syncSheetOpenLink();const S=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'h'+'e'+'e'+'t'+'S'+'t'+'a'+'t'+'u'+'s');S['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=sheetConfig['s'+'c'+'r'+'i'+'p'+'t'+'U'+'r'+'l']?'Т'+'а'+'б'+'л'+'и'+'ц'+'ю'+'\x20'+'т'+'а'+'\x20'+'W'+'e'+'b'+'\x20'+'A'+'p'+'p'+'\x20'+'з'+'б'+'е'+'р'+'е'+'ж'+'е'+'н'+'о'+'.'+'\x20'+'Р'+'е'+'з'+'у'+'л'+'ь'+'т'+'а'+'т'+'и'+'\x20'+'у'+'ч'+'н'+'і'+'в'+'\x20'+'н'+'а'+'д'+'с'+'и'+'л'+'а'+'т'+'и'+'м'+'у'+'т'+'ь'+'с'+'я'+'\x20'+'а'+'в'+'т'+'о'+'м'+'а'+'т'+'и'+'ч'+'н'+'о'+'.':'А'+'д'+'р'+'е'+'с'+'у'+'\x20'+'т'+'а'+'б'+'л'+'и'+'ц'+'і'+'\x20'+'з'+'б'+'е'+'р'+'е'+'ж'+'е'+'н'+'о'+'.'+'\x20'+'Д'+'л'+'я'+'\x20'+'а'+'в'+'т'+'о'+'з'+'а'+'п'+'и'+'с'+'у'+'\x20'+'в'+'к'+'а'+'ж'+'і'+'т'+'ь'+'\x20'+'U'+'R'+'L'+'\x20'+'W'+'e'+'b'+'\x20'+'A'+'p'+'p'+'\x20'+'G'+'o'+'o'+'g'+'l'+'e'+'\x20'+'A'+'p'+'p'+'s'+'\x20'+'S'+'c'+'r'+'i'+'p'+'t'+'.',S['c'+'l'+'a'+'s'+'s'+'N'+'a'+'m'+'e']='s'+'t'+'a'+'t'+'u'+'s'+'-'+'m'+'s'+'g'+'\x20'+'o'+'k';}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('c'+'l'+'o'+'s'+'e'+'S'+'h'+'e'+'e'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('s'+'h'+'e'+'e'+'t'+'M'+'o'+'d'+'a'+'l')['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('o'+'p'+'e'+'n');});function startTimer(){clearInterval(timerId),timerId=setInterval(()=>{!finished&&(elapsedSec+=0x1,updateHud());},0x3e8);}soundBtn['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',async()=>{if(!soundOn)try{await bgMusic['p'+'l'+'a'+'y'](),soundOn=!![],soundBtn['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='З'+'в'+'у'+'к'+':'+'\x20'+'У'+'В'+'І'+'М'+'К';}catch{showToast('Н'+'е'+'\x20'+'в'+'д'+'а'+'л'+'о'+'с'+'я'+'\x20'+'з'+'а'+'п'+'у'+'с'+'т'+'и'+'т'+'и'+'\x20'+'1'+'.'+'m'+'p'+'3'+'.');}else bgMusic['p'+'a'+'u'+'s'+'e'](),soundOn=![],soundBtn['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']='З'+'в'+'у'+'к'+':'+'\x20'+'В'+'И'+'М'+'К';}),stage['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'d'+'o'+'w'+'n',S=>{if(S['t'+'a'+'r'+'g'+'e'+'t']['c'+'l'+'o'+'s'+'e'+'s'+'t']('.'+'h'+'o'+'t'+'s'+'p'+'o'+'t'+','+'\x20'+'.'+'l'+'o'+'c'+'k'+'-'+'h'+'o'+'t'+'s'+'p'+'o'+'t'+','+'\x20'+'.'+'o'+'b'+'j'+'-'+'z'+'o'+'n'+'e'))return;document['q'+'u'+'e'+'r'+'y'+'S'+'e'+'l'+'e'+'c'+'t'+'o'+'r'+'A'+'l'+'l']('.'+'o'+'b'+'j'+'-'+'z'+'o'+'n'+'e'+'.'+'t'+'o'+'u'+'c'+'h'+'e'+'d')['f'+'o'+'r'+'E'+'a'+'c'+'h'](q=>q['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('t'+'o'+'u'+'c'+'h'+'e'+'d')),isDragging=!![],dragMoved=![],startX=S['c'+'l'+'i'+'e'+'n'+'t'+'X'],startOffset=offsetX,stage['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['a'+'d'+'d']('d'+'r'+'a'+'g'+'g'+'i'+'n'+'g'),stage['s'+'e'+'t'+'P'+'o'+'i'+'n'+'t'+'e'+'r'+'C'+'a'+'p'+'t'+'u'+'r'+'e'](S['p'+'o'+'i'+'n'+'t'+'e'+'r'+'I'+'d']);}),stage['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'m'+'o'+'v'+'e',S=>{if(!isDragging)return;const q=S['c'+'l'+'i'+'e'+'n'+'t'+'X']-startX;if(Math['a'+'b'+'s'](q)>0x4)dragMoved=!![];offsetX=startOffset-q,normalizeOffset();});function endDrag(){isDragging=![],stage['c'+'l'+'a'+'s'+'s'+'L'+'i'+'s'+'t']['r'+'e'+'m'+'o'+'v'+'e']('d'+'r'+'a'+'g'+'g'+'i'+'n'+'g');}stage['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'u'+'p',S=>{const q=dragMoved;endDrag();if(!q&&!S['t'+'a'+'r'+'g'+'e'+'t']['c'+'l'+'o'+'s'+'e'+'s'+'t']('.'+'h'+'o'+'t'+'s'+'p'+'o'+'t'+','+'\x20'+'.'+'l'+'o'+'c'+'k'+'-'+'h'+'o'+'t'+'s'+'p'+'o'+'t'+','+'\x20'+'.'+'o'+'b'+'j'+'-'+'z'+'o'+'n'+'e')){const L=Date['n'+'o'+'w']();emptyClickTimes=emptyClickTimes['f'+'i'+'l'+'t'+'e'+'r'](X=>L-X<0x384),emptyClickTimes['p'+'u'+'s'+'h'](L),emptyClickTimes['l'+'e'+'n'+'g'+'t'+'h']>=0x3&&(emptyClickTimes=[],showToast(MOTIVATIONS[Math['f'+'l'+'o'+'o'+'r'](Math['r'+'a'+'n'+'d'+'o'+'m']()*MOTIVATIONS['l'+'e'+'n'+'g'+'t'+'h'])]));}}),stage['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('p'+'o'+'i'+'n'+'t'+'e'+'r'+'c'+'a'+'n'+'c'+'e'+'l',endDrag),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('l'+'e'+'f'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{offsetX-=0xf0,normalizeOffset();}),document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('r'+'i'+'g'+'h'+'t'+'B'+'t'+'n')['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>{offsetX+=0xf0,normalizeOffset();}),window['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('r'+'e'+'s'+'i'+'z'+'e',()=>{track['f'+'i'+'r'+'s'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'C'+'h'+'i'+'l'+'d']&&(copyWidth=track['f'+'i'+'r'+'s'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'C'+'h'+'i'+'l'+'d']['g'+'e'+'t'+'B'+'o'+'u'+'n'+'d'+'i'+'n'+'g'+'C'+'l'+'i'+'e'+'n'+'t'+'R'+'e'+'c'+'t']()['w'+'i'+'d'+'t'+'h'],normalizeOffset());});const fullscreenBtn=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('f'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'+'B'+'t'+'n'),exitFullscreenBtn=document['g'+'e'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'+'B'+'y'+'I'+'d']('e'+'x'+'i'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'+'B'+'t'+'n');function isFullscreenActive(){return!!(document['f'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'+'E'+'l'+'e'+'m'+'e'+'n'+'t']||document['w'+'e'+'b'+'k'+'i'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'+'E'+'l'+'e'+'m'+'e'+'n'+'t']);}function updateFullscreenBtn(){const S=isFullscreenActive();fullscreenBtn&&(fullscreenBtn['t'+'e'+'x'+'t'+'C'+'o'+'n'+'t'+'e'+'n'+'t']=S?'🗗'+'\x20'+'З'+'г'+'о'+'р'+'н'+'у'+'т'+'и':'⛶'+'\x20'+'Н'+'а'+'\x20'+'в'+'е'+'с'+'ь'+'\x20'+'е'+'к'+'р'+'а'+'н'),exitFullscreenBtn&&(exitFullscreenBtn['s'+'t'+'y'+'l'+'e']['d'+'i'+'s'+'p'+'l'+'a'+'y']=S?'g'+'r'+'i'+'d':'n'+'o'+'n'+'e');}async function toggleFullscreen(S=![]){const q=document['d'+'o'+'c'+'u'+'m'+'e'+'n'+'t'+'E'+'l'+'e'+'m'+'e'+'n'+'t'],L=isFullscreenActive();try{if(S||L){if(document['e'+'x'+'i'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'])await document['e'+'x'+'i'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n']();else{if(document['w'+'e'+'b'+'k'+'i'+'t'+'E'+'x'+'i'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'])await document['w'+'e'+'b'+'k'+'i'+'t'+'E'+'x'+'i'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n']();}}else{if(q['r'+'e'+'q'+'u'+'e'+'s'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'])await q['r'+'e'+'q'+'u'+'e'+'s'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n']();else{if(q['w'+'e'+'b'+'k'+'i'+'t'+'R'+'e'+'q'+'u'+'e'+'s'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'])await q['w'+'e'+'b'+'k'+'i'+'t'+'R'+'e'+'q'+'u'+'e'+'s'+'t'+'F'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n']();}}}catch(X){showToast('Б'+'р'+'а'+'у'+'з'+'е'+'р'+'\x20'+'н'+'е'+'\x20'+'д'+'о'+'з'+'в'+'о'+'л'+'и'+'в'+'\x20'+'з'+'м'+'і'+'н'+'и'+'т'+'и'+'\x20'+'п'+'о'+'в'+'н'+'о'+'е'+'к'+'р'+'а'+'н'+'н'+'и'+'й'+'\x20'+'р'+'е'+'ж'+'и'+'м'+'.');}}function resyncLayoutAfterFullscreen(){updateFullscreenBtn(),requestAnimationFrame(()=>{syncPanoWidth(),setTimeout(syncPanoWidth,0x78),setTimeout(syncPanoWidth,0x12c);});}fullscreenBtn?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>toggleFullscreen(![])),exitFullscreenBtn?.['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('c'+'l'+'i'+'c'+'k',()=>toggleFullscreen(!![])),document['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('f'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'+'c'+'h'+'a'+'n'+'g'+'e',resyncLayoutAfterFullscreen),document['a'+'d'+'d'+'E'+'v'+'e'+'n'+'t'+'L'+'i'+'s'+'t'+'e'+'n'+'e'+'r']('w'+'e'+'b'+'k'+'i'+'t'+'f'+'u'+'l'+'l'+'s'+'c'+'r'+'e'+'e'+'n'+'c'+'h'+'a'+'n'+'g'+'e',resyncLayoutAfterFullscreen),updateFullscreenBtn(),initEmblems(),applyQuestMeta(),initState(),rebuildBuilderSelect(),buildTrack(PANORAMA_SRC);
+  </script>
+</body>
+</html>
